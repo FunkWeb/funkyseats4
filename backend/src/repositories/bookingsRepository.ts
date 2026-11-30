@@ -212,6 +212,15 @@ const createBookingQueries = (db: Executor) => {
       })
       return findById(id)
     },
+    completePastBookings: async (today: string): Promise<number> => {
+      const [result] = await db.execute<ResultSetHeader>(
+        `UPDATE bookings
+       SET status = 'COMPLETE'
+       WHERE status = 'ACTIVE' AND booking_date < :today`,
+        { today },
+      )
+      return result.affectedRows
+    },
     getStatsByUserId: async (userId: number, today: string): Promise<BookingStatsDto> => {
       const currentMonth = today.slice(0, 7)
       const [yearStr, monthStr] = currentMonth.split('-')

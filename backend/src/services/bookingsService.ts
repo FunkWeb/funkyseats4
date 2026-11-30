@@ -33,6 +33,7 @@ export interface BookingsServiceDeps {
     | 'updateStatus'
     | 'withSeatAndUserLock'
     | 'getStatsByUserId'
+    | 'completePastBookings'
   >
   seats: Pick<SeatsRepository, 'findById'>
   rooms: Pick<RoomsRepository, 'findById'>
@@ -111,7 +112,9 @@ export const createBookingsService = ({
   const getStatsForUser = (userId: number): Promise<BookingStatsDto> =>
     bookings.getStatsByUserId(userId, today())
 
-  return { create, cancel, findForUser, findAll, findForRoomOnDate, getStatsForUser }
+  const completePast = (): Promise<number> => bookings.completePastBookings(today())
+
+  return { create, cancel, findForUser, findAll, findForRoomOnDate, getStatsForUser, completePast }
 }
 
 export type BookingsService = ReturnType<typeof createBookingsService>

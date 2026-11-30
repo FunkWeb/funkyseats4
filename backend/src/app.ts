@@ -56,7 +56,7 @@ const requireAuth = createRequireAuth({ session, users })
 const apiLimiter = createApiLimiter(session.readUserId)
 
 const authService = createAuthService({ users, fetchGoogleProfile })
-const bookingsService = createBookingsService({
+export const bookingsService = createBookingsService({
   bookings: createBookingsRepository(pool),
   seats,
   rooms,

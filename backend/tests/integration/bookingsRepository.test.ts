@@ -348,4 +348,29 @@ describe('bookingsRepository', () => {
       count: 3,
     })
   })
+  it('completePastBookings transitions only ACTIVE bookings before today to COMPLETE', async () => {
+    const pastActive = await book({ bookingDate: '2030-01-01' })
+    const pastCancelled = await book({
+      seatId: seatB,
+      bookingDate: '2030-01-01',
+    })
+    await bookings.updateStatus(pastCancelled.id, 'CANCELLED')
+    const todayActive = await book({ bookingDate: DATE })
+    const futureActive = await book({ bookingDate: OTHER_DATE })
+
+    const updatedCount = await bookings.completePastBookings(DATE)
+
+    assert.equal(updatedCount, 1)
+    assert.equal((await bookings.findById(pastActive.id))?.status, 'COMPLETE')
+    assert.equal((await bookings.findById(pastCancelled.id))?.status, 'CANCELLED')
+    assert.equal((await bookings.findById(todayActive.id))?.status, 'ACTIVE')
+    assert.equal((await bookings.findById(futureActive.id))?.status, 'ACTIVE')
+  })
+
+  it('completePastBookings is idempotent when run multiple times', async () => {
+    await book({ bookingDate: '2030-01-01' })
+
+    assert.equal(await bookings.completePastBookings(DATE), 1)
+    assert.equal(await bookings.completePastBookings(DATE), 0)
+  })
 })

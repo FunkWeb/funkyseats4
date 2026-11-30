@@ -354,6 +354,25 @@ describe('bookingsService', () => {
             avatarPath: null,
           },
         },
+        it('completePast marks past ACTIVE bookings as COMPLETE, blocks cancellation and preserves stats', async () => {
+          const yesterday = addDays(TODAY, -1)
+          const pastBooking = await bookings.create({
+            seatId: seatA,
+            userId: alice,
+            bookingDate: yesterday,
+            timePeriod: 'BEFORE_LUNCH',
+          })
+          const todayBooking = await book(alice, { seatId: seatB })
+
+          const statsBefore = await service.getStatsForUser(alice)
+          const completedCount = await service.completePast()
+
+          assert.equal(completedCount, 1)
+          assert.equal((await bookings.findById(pastBooking.id))?.status, 'COMPLETE')
+          assert.equal((await bookings.findById(todayBooking.id))?.status, 'ACTIVE')
+          await assert.rejects(service.cancel(candidate(alice), pastBooking.id), ConflictError)
+          assert.deepEqual(await service.getStatsForUser(alice), statsBefore)
+        }),
       ],
     })
   })
