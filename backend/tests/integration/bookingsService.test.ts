@@ -378,5 +378,3 @@ describe('bookingsService', () => {
     assert.deepEqual(await service.getStatsForUser(alice), statsBefore)
   })
 })
-
-
