@@ -1,78 +1,102 @@
 # FunkySeats v4
 
-FunkySeats er et bestillingssystem som lar kandidater reservere ledige seter på kontoret.
-V4 er bygget med hovedsaklig Node.js og React.
+FunkySeats er et bestillingssystem som lar kandidater reservere seter på kontoret. V4 er skrevet i TypeScript med Node.js/Express i backend og React i frontend.
 
-Funksjoner:
+## Funksjoner
 
-Kandidater kan bla gjennom tilgjengelige seter og reservere dem for spesifikke datoer og tider, men ikke lengere enn 7 dager frem i tid med mindre man avtaler det.
+- **Innlogging med Google:** Kun kontoer fra organisasjonens domene slipper inn.
+- **Romoversikt:** Velg rom og se rommets kart og seter for en valgt dato.
+- **Reservasjon av sete:** Reserver før lunsj, etter lunsj eller hele dagen. Hvert rom har sin egen grense for hvor mange dager frem i tid man kan reservere.
+- **Seteegenskaper:** Seter er merket med egenskaper (OS, programvare, maskinvare, annet) med ikoner, slik at det er lett å finne riktig plass.
+- **Profilside:** Kommende og tidligere reservasjoner, avbestilling og statistikk (favorittrom, favorittsete, fordeling per tidsperiode og per måned).
+- **Admin-panel:**
+  - Rom: opprette og redigere rom, laste opp romkart og sette bookingvindu
+  - Seter: administrere seter og egenskapene deres
+  - Egenskaper: administrere egenskaper og ikoner
+  - Brukere: se brukere og endre roller (Kandidat, Veileder, Admin)
+  - Reservasjoner: oversikt over og filtrering av alle reservasjoner
+- **FAQ:** En egen hjelpeside med svar på vanlige spørsmål.
 
-Admin dashbord for å administrere setetilgjengelighet og reservasjoner.
-Seat map med drag and drop funksjonalitet for admin.
+## Planlagt etter v1.0
 
-Tech Stack
-| Layer	| Technology |
-| --- | --- |
-| Frontend |	React + TypeScript, CSS |
-| Backend	| Node.js |
-| Database |	MySQL |
-| Auth	| Google OAuth |
-| Hosting |	Docker + GHCR |
-| CI/CD	| GitHub Actions |
+- Interaktivt setekart der brukere kan velge sete direkte i kartet
+- Dra-og-slipp-redigering av setekartet for admin
+- Mulighet for valg av flere språk
 
-Knapper/tabs for dato
-----
-### Mål
+## Teknologi
 
-* **Representere de nye lokalene:** Oppdatere bookingsystemet slik at det gir et nøyaktig bilde av de nye fysiske lokalene, i motsetning til det gamle systemet som kun var tilpasset de forrige rommene.
-* **Visuell oversikt (Seats-map):** Introdusere et interaktivt og levende setekart slik at brukere enkelt kan se og velge nøyaktige plasser i rommene.
-* **Tydelig kontekst og UI:** Forbedre brukeropplevelsen (UX) ved å fjerne tvetydigheter, slik at det blir intuitivt å forstå meningen bak de ulike elementene i brukergrensesnittet.
-* **Forbedret profilside:** Gjøre profilsiden mer omfattende ved å utvide den utover en enkel ukeskalender, slik at den inkluderer mer utfyllende statistikk og status over reservasjoner.
-* **Fungerende hjelpesider:** Sørge for at FAQ-seksjonen blir fullt operativ og viser nyttig informasjon til brukerne.
+| Lag      | Teknologi                                            |
+| -------- | ---------------------------------------------------- |
+| Frontend | React, TypeScript, React Router, TanStack Query, CSS Modules, Vite |
+| Backend  | Node.js, Express, TypeScript                         |
+| Database | MySQL 8.4                                            |
+| Auth     | Google OAuth                                         |
+| Drift    | Docker Compose (MySQL, backend, nginx-frontend)      |
+| CI       | GitHub Actions (format, lint, typecheck, build, unit- og integrasjonstester) |
 
-### Endringer
+Typer som deles mellom frontend og backend ligger i `contracts/`.
 
-* **Arkitekturskifte mot fullstack JavaScript:** Systemet beveger seg bort fra Laravel MVC-modellen, hvor backend rendret HTML på serversiden. Til en dynamisk Node.js- og React-stack.
-* **Dynamisk klientside-rendring:** Grensesnittet blir mer drevet av React og JavaScript, som oppdaterer UI-en uten behov for full sideinnlasting.
-* **Nytt visuelt setekart (Seats-map):** Legger inn nytt setekart for rommene.
-* **Utvidet profil og statistikk:** Går bort fra begrensningen på kun én ukes visning på profilsiden til et grensesnitt som viser mer helhetlig historikk og statistikk.
+## Start utvikling
 
-### Funksjoner
+Krav: Node.js 24 (se `.nvmrc`) og Docker.
 
-* **Interaktivt setekart (Seats-map):** En visuell modul der brukere kan se romoppsettet og trykke på setet de ønsker.
-* **Fleksibel plassbooking:** Mulighet å velge mellom 3 ulike rom, spesifisere behov for PC-tilgang eller kun ren arbeidsplass, samt velge mellom halv eller hel arbeidsdag.
-* **Google Auth-integrasjon:** Sikker autentisering, pålogging og sesjonshåndtering for alle brukerene.
-* **Admin-dashbord:** Sentralisert panel for IT-administratorer for å administrere setetilgjengelighet, rom, brukerprofiler og alle reservasjoner for brukere.
-* **Integrert FAQ-seksjon:** En utfylt og fungerende hjelpeside som gir umiddelbare svar på vanlige spørsmål direkte i systemet.
-
-### Begrunnelse
-
-* **Minimerer opplæringstid:** Node.js og React ble valgt fordi det er god erfaring med denne stakken. Dette minimerer opplæringstiden og øker utviklingshastigheten betraktelig.
-* **Kostnadseffektivt for enkle systemer:** Siden bookingsystemet er relativt enkelt og ikke krever tung CPU-databehandling hvor Django/Python ville briljert, eller ekstrem bedriftsskalering og sikkerhet hvor Spring Boot/C# er sterkest, er Node.js det mest hensiktsmessige valget akkurat nå.
-* **Høy ytelse på samtidige tilkoblinger:** Node.js håndterer I/O-operasjoner og asynkrone forespørsler ekstremt raskt, noe som passer perfekt til systemets mål om å takle opptil 20 samtidige brukere.
-* **Popularitet og relevans:** Stakken er blant de mest populære og brukte i det norske jobbmarkedet, noe som sikrer at erfaringen brukere opparbeider seg har høy verdi.
-
-----
-### Installasjon
-```@@ -49,13 +49,10 @@ Knapper/tabs for dato```
-- Klone repositoryet: ```git clone [https://github.com/FunkWeb/funkyseats4.git](https://github.com/FunkWeb/funkyseats4.git)```
-- Naviger til prosjektmappen: ```cd funkyseats```
-- Installer avhengigheter: ```npm install```
-- Kopier `.env.example` filen til `.env`: `cp .env.example .env`
-- Sett opp tilkoblingen til databasen og opplastingsmappe (`UPLOADS_DIR`) i `.env` filen
-- Kjør migreringer for å opprette nødvendige databasetabeller: `migrate`
-
----
-### Start applikasjon
+```bash
+git clone https://github.com/FunkWeb/funkyseats4.git
+cd funkyseats4
+npm install
+cp .env.example .env
 ```
-docker-compose up --build -d 
-```
-### Start applikasjon (development)
-```
+
+Fyll inn verdiene i `.env`. For å logge inn lokalt uten Google, sett `DEV_LOGIN=true` (fungerer bare utenfor produksjon).
+
+Start databasene (utviklingsdatabasen på port 3306, testdatabasen på port 3307):
+
+```bash
 npm run dev:db-up
-npm run dev
 ```
 
-### Lisens
+Kjør migreringer og legg inn standarddata:
 
-Kommer snart...
+```bash
+npm run migrate
+npm run seed
+```
+
+Testdata kan legges inn med `npm run seed:test` om ønskelig.
+
+Start backend og frontend i hver sin terminal:
+
+```bash
+npm run dev:backend
+```
+
+```bash
+npm run dev:frontend
+```
+
+Appen kjører på http://localhost:5173.
+
+## Nyttige scripts
+
+| Script                       | Beskrivelse                                  |
+| ---------------------------- | -------------------------------------------- |
+| `npm test`                   | Kjører enhetstester                          |
+| `npm run test:integration`   | Kjører integrasjonstester mot testdatabasen  |
+| `npm run lint` / `lint:fix`  | ESLint                                       |
+| `npm run format`             | Prettier                                     |
+| `npm run typecheck`          | Typesjekk av backend og frontend             |
+| `npm run migrate:status`     | Viser status for migreringer                 |
+| `npm run migrate:down`       | Ruller tilbake siste migrering               |
+| `npm run dev:db-down`        | Stopper utviklingsdatabasene                 |
+
+## Produksjon (Docker)
+
+```bash
+docker compose up --build -d
+```
+
+Migreringer og standarddata kjøres automatisk når backend-containeren starter. Appen kjører på http://localhost:8080.
+
+## Lisens
+
+Apache License 2.0. Se [LICENSE](LICENSE).
