@@ -2,12 +2,23 @@ import type { SeatWithFeaturesDto } from '../../../../contracts/seat'
 import { Button } from '../../components/Button'
 import { Modal } from '../../components/Modal'
 import { Notice } from '../../components/Notice'
-import { errorMessage } from '../../utils/errorMessage'
+import { getErrorStatus } from '../../utils/errorStatus'
 import { useDeleteSeat } from './useRoomSeats'
 
 export interface DeleteSeatModalProps {
   seat: { seat: SeatWithFeaturesDto; roomId: number } | null
   onClose: () => void
+}
+
+function getNorwegianDeleteError(error: unknown): string {
+  const status = getErrorStatus(error)
+
+  if (status === 401) return 'Økten er utløpt. Logg inn på nytt.'
+  if (status === 403) return 'Du har ikke tilgang til å slette plasser.'
+  if (status === 404) return 'Plassen finnes ikke lenger. Oppdater siden og prøv igjen.'
+  if (status === 429) return 'For mange forespørsler. Prøv igjen senere.'
+
+  return 'Kunne ikke slette plassen. Prøv igjen.'
 }
 
 export function DeleteSeatModal({ seat, onClose }: DeleteSeatModalProps) {
@@ -52,7 +63,7 @@ export function DeleteSeatModal({ seat, onClose }: DeleteSeatModalProps) {
         <Notice
           variant="danger"
           title="Det oppstod en feil"
-          description={errorMessage(deleteMutation.error, 'Kunne ikke slette plassen. Prøv igjen.')}
+          description={getNorwegianDeleteError(deleteMutation.error)}
         />
       )}
     </Modal>

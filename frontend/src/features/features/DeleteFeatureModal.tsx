@@ -2,6 +2,7 @@ import type { FeatureDto } from '../../../../contracts/feature'
 import { Button } from '../../components/Button'
 import { Modal } from '../../components/Modal'
 import { Notice } from '../../components/Notice'
+import { getErrorStatus } from '../../utils/errorStatus'
 import { useDeleteFeature } from './useDeleteFeature'
 
 export interface DeleteFeatureModalProps {
@@ -11,13 +12,7 @@ export interface DeleteFeatureModalProps {
 
 export function DeleteFeatureModal({ feature, onClose }: DeleteFeatureModalProps) {
   const deleteMutation = useDeleteFeature()
-  const errorStatus =
-    typeof deleteMutation.error === 'object' &&
-    deleteMutation.error !== null &&
-    'status' in deleteMutation.error &&
-    typeof deleteMutation.error.status === 'number'
-      ? deleteMutation.error.status
-      : undefined
+  const errorStatus = getErrorStatus(deleteMutation.error)
   const errorDescription =
     errorStatus === 404
       ? 'Funksjonen finnes ikke lenger. Oppdater siden og prøv igjen.'
