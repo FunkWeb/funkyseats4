@@ -1,0 +1,68 @@
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.field[data-placement='inline'] {
+  gap: 0.375rem;
+}
+
+.label {
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.field[data-placement='inline'] .row {
+  gap: 0.75rem;
+}
+
+.field[data-placement='above'] .row {
+  flex-wrap: wrap;
+}
+
+.inlinePreview {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  flex: 0 0 auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.abovePreview img {
+  display: block;
+  max-width: 100%;
+  max-height: 12rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  object-fit: contain;
+}
+
+.fileInput {
+  font-size: var(--font-size-sm);
+  color: var(--color-text);
+}
+
+.helper,
+.error {
+  font-size: 0.8125rem;
+}
+
+.helper {
+  color: var(--color-text-muted);
+}
+
+.error {
+  color: var(--color-danger);
+}

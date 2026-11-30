@@ -1,6 +1,6 @@
-import { useEffect, useId, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import type { FeatureCategory, FeatureDto } from '../../../../contracts/feature'
-import { Button } from '../../components/Button'
+import { FileUpload } from '../../components/FileUpload'
 import { FeatureIcon } from '../../components/FeatureIcons'
 import { FormActions } from '../../components/FormActions'
 import { Select, type SelectOption } from '../../components/Select'
@@ -42,36 +42,25 @@ function isValidSvgFile(file: File): boolean {
   return hasSvgMime && hasSvgExtension
 }
 
+function validateIconFile(file: File): string | undefined {
+  if (!isValidSvgFile(file)) return 'Ikonet må være en SVG-fil (.svg).'
+  if (file.size > MAX_ICON_SIZE_BYTES) return 'Ikonfilen kan ikke være større enn 100 KB.'
+  return undefined
+}
+
 export function FeatureForm({
   initialValues,
   isSaving = false,
   onCancel,
   onSubmit,
 }: FeatureFormProps) {
-  const fileInputId = useId()
-  const fileInput = useRef<HTMLInputElement>(null)
   const [name, setName] = useState(initialValues?.name ?? '')
   const [category, setCategory] = useState<FeatureCategory | null>(initialValues?.category ?? null)
   const [description, setDescription] = useState(initialValues?.description ?? '')
   const [iconPath, setIconPath] = useState<string | null>(initialValues?.iconPath ?? null)
   const [iconFile, setIconFile] = useState<File | null>(null)
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null)
-  const [fileError, setFileError] = useState<string | undefined>(undefined)
+  const fileHasError = useRef(false)
   const [hasSubmitted, setHasSubmitted] = useState(false)
-
-  useEffect(() => {
-    if (!iconFile) {
-      setPreviewUrl(null)
-      return
-    }
-
-    const objectUrl = URL.createObjectURL(iconFile)
-    setPreviewUrl(objectUrl)
-
-    return () => {
-      URL.revokeObjectURL(objectUrl)
-    }
-  }, [iconFile])
 
   const trimmedName = name.trim()
   const nameError = !hasSubmitted
@@ -91,40 +80,13 @@ export function FeatureForm({
     iconFile !== null ||
     iconPath !== (initialValues?.iconPath ?? null)
 
-  function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0] ?? null
-
-    if (!file) {
-      setIconFile(null)
-      setFileError(undefined)
-      return
-    }
-
-    if (!isValidSvgFile(file)) {
-      setIconFile(null)
-      setFileError('Ikonet må være en SVG-fil (.svg).')
-      event.target.value = ''
-      return
-    }
-
-    if (file.size > MAX_ICON_SIZE_BYTES) {
-      setIconFile(null)
-      setFileError('Ikonfilen kan ikke være større enn 100 KB.')
-      event.target.value = ''
-      return
-    }
-
-    setFileError(undefined)
-    setIconFile(file)
-  }
-
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setHasSubmitted(true)
 
     if (trimmedName.length === 0 || trimmedName.length > MAX_NAME_LENGTH) return
     if (category === null) return
-    if (fileError) return
+    if (fileHasError.current) return
 
     onSubmit({
       name: trimmedName,
@@ -169,43 +131,25 @@ export function FeatureForm({
         disabled={isSaving}
       />
 
-      <div className={styles.iconField}>
-        <label className={styles.label} htmlFor={fileInputId}>
-          Ikon (valgfritt)
-        </label>
-        <div className={styles.iconRow}>
-          <span className={styles.preview}>
-            <FeatureIcon iconPath={previewUrl ?? iconPath} />
-          </span>
-          <input
-            id={fileInputId}
-            className={styles.fileInput}
-            type="file"
-            accept=".svg,image/svg+xml"
-            ref={fileInput}
-            onChange={handleFileChange}
-            disabled={isSaving}
-          />
-          {(iconPath !== null || iconFile !== null) && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={isSaving}
-              onClick={() => {
-                setIconPath(null)
-                setIconFile(null)
-                setFileError(undefined)
-                if (fileInput.current) fileInput.current.value = ''
-              }}
-            >
-              Fjern ikon
-            </Button>
-          )}
-        </div>
-        <span className={styles.helper}>Kun SVG-filer (.svg), maks 100 KB.</span>
-        {fileError && <span className={styles.error}>{fileError}</span>}
-      </div>
+      <FileUpload
+        label="Ikon (valgfritt)"
+        accept=".svg,image/svg+xml"
+        helperText="Kun SVG-filer (.svg), maks 100 KB."
+        removeLabel="Fjern ikon"
+        disabled={isSaving}
+        file={iconFile}
+        hasValue={iconPath !== null || iconFile !== null}
+        validate={validateIconFile}
+        onFileChange={setIconFile}
+        onRemove={() => {
+          setIconPath(null)
+          setIconFile(null)
+        }}
+        onValidationChange={(hasError) => {
+          fileHasError.current = hasError
+        }}
+        renderPreview={(previewUrl) => <FeatureIcon iconPath={previewUrl ?? iconPath} />}
+      />
 
       <FormActions isDirty={isDirty} isSaving={isSaving} onCancel={onCancel} />
     </form>
