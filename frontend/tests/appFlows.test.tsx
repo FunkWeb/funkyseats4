@@ -1,6 +1,6 @@
-import { cleanup, render, screen } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import type { ReactNode } from 'react'
 import type { RoomDto } from '../../contracts/room'
@@ -107,8 +107,6 @@ describe('frontend user flows', () => {
       variables: undefined,
     })
   })
-
-  afterEach(cleanup)
 
   it('shows the Google sign-in action when logged out', () => {
     renderAt('/login', <LoginPage />)
