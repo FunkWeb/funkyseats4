@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { classNames } from '../utils/classNames'
 import { NavGroup, type NavGroupProps, type NavLink } from './NavGroup'
 import { NavItem } from './NavItem'
+import { AppVersion } from './AppVersion'
 import styles from './Sidebar.module.css'
 
 export type SidebarGroup = Omit<NavGroupProps, 'currentHref'>
@@ -42,7 +43,10 @@ export function Sidebar({
           ))}
         </ul>
       </nav>
-      {footer && <div className={styles.footer}>{footer}</div>}
+      <div className={styles.footer}>
+        {footer}
+        <AppVersion />
+      </div>
     </aside>
   )
 }
