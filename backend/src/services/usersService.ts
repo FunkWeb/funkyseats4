@@ -1,7 +1,8 @@
+import type { PaginatedResponse, Pagination } from '../../../contracts/pagination.js'
 import type { UpdateUserRoleRequest, UserDto } from '../../../contracts/user.js'
 import { NotFoundError } from '../errors/appErrors.js'
 import type { User, UsersRepository } from '../repositories/usersRepository.js'
-import { findOrThrow } from './common.js'
+import { findOrThrow, toPaginatedResponse } from './common.js'
 
 export interface UsersServiceDeps {
   users: Pick<UsersRepository, 'findAll' | 'findById' | 'updateRole'>
@@ -19,7 +20,8 @@ export const toUserDto = (user: User): UserDto => ({
 })
 
 export const createUsersService = ({ users }: UsersServiceDeps) => {
-  const findAll = async (): Promise<UserDto[]> => (await users.findAll()).map(toUserDto)
+  const findAll = (pagination: Pagination): Promise<PaginatedResponse<UserDto>> =>
+    toPaginatedResponse(users.findAll(pagination), pagination, toUserDto)
 
   const findById = async (userId: number): Promise<UserDto> =>
     toUserDto(await findOrThrow(users.findById(userId), 'User'))

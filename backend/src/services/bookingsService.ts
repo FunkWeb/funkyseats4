@@ -1,32 +1,54 @@
-import type { BookingDto, CreateBookingRequest, TimePeriod } from '../../../contracts/booking.js'
+import {
+  periodsOverlap,
+  type AdminBookingDto,
+  type BookingDto,
+  type BookingStatsDto,
+  type BookingFilters,
+  type MyBookingDto,
+  type NewBooking,
+  type RoomBookingDto,
+  type TimePeriod,
+} from '../../../contracts/booking.js'
+import type { PaginatedResponse, Pagination } from '../../../contracts/pagination.js'
+import type { BookingActor } from '../../../contracts/user.js'
 import { ConflictError, ForbiddenError, ValidationError } from '../errors/appErrors.js'
 import type { BookingsRepository } from '../repositories/bookingsRepository.js'
 import type { RoomsRepository } from '../repositories/roomsRepository.js'
 import type { SeatsRepository } from '../repositories/seatsRepository.js'
-import { addDays, findOrThrow, todayInOffice } from './common.js'
-
-export type NewBooking = Omit<CreateBookingRequest, 'userId'>
+import {
+  toAdminBookingDto,
+  toBookingDto,
+  toMyBookingDto,
+  toRoomBookingDto,
+} from './bookingMappers.js'
+import { addDays, findOrThrow, todayInOffice, toPaginatedResponse } from './common.js'
 
 export interface BookingsServiceDeps {
   bookings: Pick<
     BookingsRepository,
-    'findById' | 'findByUserId' | 'findBySeatAndDate' | 'create' | 'updateStatus'
+    | 'findAll'
+    | 'findById'
+    | 'findByUserId'
+    | 'findActiveByRoomAndDate'
+    | 'updateStatus'
+    | 'withSeatAndUserLock'
+    | 'getStatsByUserId'
   >
   seats: Pick<SeatsRepository, 'findById'>
   rooms: Pick<RoomsRepository, 'findById'>
   today?: () => string
 }
 
-const periodsOverlap = (a: TimePeriod, b: TimePeriod) =>
-  a === b || a === 'ALL_DAY' || b === 'ALL_DAY'
+const isActive = (booking: BookingDto) => booking.status === 'ACTIVE'
 
-const blocksPeriod = (booking: BookingDto, period: TimePeriod) =>
-  booking.status === 'ACTIVE' && periodsOverlap(booking.timePeriod, period)
+const hasActiveOverlap = (existing: BookingDto[], requested: TimePeriod) =>
+  existing.some((booking) => isActive(booking) && periodsOverlap(booking.timePeriod, requested))
 
 const assertWithinBookingWindow = (bookingDate: string, today: string, maxDaysAhead: number) => {
   const lastBookableDate = addDays(today, maxDaysAhead)
-  if (bookingDate < today || bookingDate > lastBookableDate)
+  if (bookingDate < today || bookingDate > lastBookableDate) {
     throw new ValidationError(`Bookings must be between ${today} and ${lastBookableDate}`)
+  }
 }
 
 export const createBookingsService = ({
@@ -35,32 +57,61 @@ export const createBookingsService = ({
   rooms,
   today = todayInOffice,
 }: BookingsServiceDeps) => {
+  const findRoom = (roomId: number) => findOrThrow(rooms.findById(roomId), 'Room')
+
   const create = async (userId: number, request: NewBooking): Promise<BookingDto> => {
-    const seat = await findOrThrow(seats.findById(request.seatId), 'Seat')
-    const room = await findOrThrow(rooms.findById(seat.roomId), 'Room')
+    const { seatId, bookingDate, timePeriod } = request
+    const seat = await findOrThrow(seats.findById(seatId), 'Seat')
+    const room = await findRoom(seat.roomId)
 
-    assertWithinBookingWindow(request.bookingDate, today(), room.maxDaysAhead)
+    assertWithinBookingWindow(bookingDate, today(), room.maxDaysAhead)
 
-    const sameDay = await bookings.findBySeatAndDate(request.seatId, request.bookingDate)
-    if (sameDay.some((booking) => blocksPeriod(booking, request.timePeriod)))
-      throw new ConflictError('Seat is already booked for that period')
+    return bookings.withSeatAndUserLock(seatId, userId, async (locked) => {
+      if (hasActiveOverlap(await locked.findBySeatAndDate(seatId, bookingDate), timePeriod)) {
+        throw new ConflictError('Seat is already booked for that period')
+      }
 
-    return bookings.create({ ...request, userId })
+      if (hasActiveOverlap(await locked.findByUserIdAndDate(userId, bookingDate), timePeriod)) {
+        throw new ConflictError('You already have a booking for that period')
+      }
+
+      return toBookingDto(await locked.create({ ...request, userId }))
+    })
   }
 
-  const cancel = async (userId: number, bookingId: number): Promise<void> => {
+  const cancel = async (actor: BookingActor, bookingId: number): Promise<void> => {
     const booking = await findOrThrow(bookings.findById(bookingId), 'Booking')
-    if (booking.userId !== userId) throw new ForbiddenError('You can only cancel your own bookings')
-    if (booking.status !== 'ACTIVE')
-      throw new ConflictError('Only active bookings can be cancelled')
+
+    if (actor.role !== 'ADMIN' && booking.userId !== actor.id) {
+      throw new ForbiddenError('You can only cancel your own bookings')
+    }
+
+    if (!isActive(booking)) throw new ConflictError('Only active bookings can be cancelled')
     await bookings.updateStatus(bookingId, 'CANCELLED')
   }
 
-  return {
-    create,
-    cancel,
-    findForUser: bookings.findByUserId,
+  const findForUser = (
+    userId: number,
+    pagination: Pagination,
+  ): Promise<PaginatedResponse<MyBookingDto>> =>
+    toPaginatedResponse(bookings.findByUserId(userId, pagination), pagination, toMyBookingDto)
+
+  const findAll = (
+    filters: BookingFilters,
+    pagination: Pagination,
+  ): Promise<PaginatedResponse<AdminBookingDto>> =>
+    toPaginatedResponse(bookings.findAll(filters, pagination), pagination, toAdminBookingDto)
+
+  const findForRoomOnDate = async (roomId: number, date: string): Promise<RoomBookingDto[]> => {
+    await findRoom(roomId)
+    const roomBookings = await bookings.findActiveByRoomAndDate(roomId, date)
+    return roomBookings.map(toRoomBookingDto)
   }
+
+  const getStatsForUser = (userId: number): Promise<BookingStatsDto> =>
+    bookings.getStatsByUserId(userId, today())
+
+  return { create, cancel, findForUser, findAll, findForRoomOnDate, getStatsForUser }
 }
 
 export type BookingsService = ReturnType<typeof createBookingsService>

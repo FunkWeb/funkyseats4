@@ -1,0 +1,102 @@
+.seatCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  block-size: 100%;
+  min-inline-size: 0;
+  padding: var(--space-3);
+  color: var(--color-text);
+  font-family: var(--font-family);
+  line-height: var(--line-height-tight);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-inline-size: 0;
+  min-block-size: var(--space-8);
+}
+
+.freeLabel {
+  color: var(--color-success);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+}
+
+.freeLabelMuted {
+  color: var(--color-text-muted);
+}
+
+.titleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-bold);
+}
+
+.os {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+.osLabel {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+}
+
+.features {
+  justify-content: flex-start;
+  gap: var(--space-1);
+}
+
+.footer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-block-start: auto;
+  font-size: var(--font-size-sm);
+}
+
+.error {
+  margin: 0;
+  padding: var(--space-2);
+  border: 1px solid var(--color-danger);
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+  background-color: var(--color-danger-subtle);
+  font-size: var(--font-size-xs);
+  line-height: var(--line-height-normal);
+}
+
+.actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.actions > button {
+  flex: 1 1 0;
+  min-inline-size: 0;
+  block-size: 32px;
+  padding-block: 0;
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+}
+
+.mutedActions > button:disabled {
+  --button-background: var(--seat-booked);
+  --button-text: var(--color-text-muted);
+  --button-border: transparent;
+}

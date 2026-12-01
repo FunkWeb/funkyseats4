@@ -42,7 +42,7 @@ Knapper/tabs for dato
 * **Interaktivt setekart (Seats-map):** En visuell modul der brukere kan se romoppsettet og trykke på setet de ønsker.
 * **Fleksibel plassbooking:** Mulighet å velge mellom 3 ulike rom, spesifisere behov for PC-tilgang eller kun ren arbeidsplass, samt velge mellom halv eller hel arbeidsdag.
 * **Google Auth-integrasjon:** Sikker autentisering, pålogging og sesjonshåndtering for alle brukerene.
-* **Admin-dashbord:** Sentralisert panel for IT-administratorer for å administrere setetilgjengelighet, rom og reservasjoner for brukere.
+* **Admin-dashbord:** Sentralisert panel for IT-administratorer for å administrere setetilgjengelighet, rom, brukerprofiler og alle reservasjoner for brukere.
 * **Integrert FAQ-seksjon:** En utfylt og fungerende hjelpeside som gir umiddelbare svar på vanlige spørsmål direkte i systemet.
 
 ### Begrunnelse
@@ -58,9 +58,9 @@ Knapper/tabs for dato
 - Klone repositoryet: ```git clone [https://github.com/FunkWeb/funkyseats4.git](https://github.com/FunkWeb/funkyseats4.git)```
 - Naviger til prosjektmappen: ```cd funkyseats```
 - Installer avhengigheter: ```npm install```
-- Kopier ```.env.example``` filen til ```.env```: ```cp .env.example .env```
-- Sett opp tilkoblingen til databasen i ```.env``` filen
-- Kjør migreringer for å opprette nødvendige databasetabeller: ```migrate```
+- Kopier `.env.example` filen til `.env`: `cp .env.example .env`
+- Sett opp tilkoblingen til databasen og opplastingsmappe (`UPLOADS_DIR`) i `.env` filen
+- Kjør migreringer for å opprette nødvendige databasetabeller: `migrate`
 
 ---
 ### Start applikasjon

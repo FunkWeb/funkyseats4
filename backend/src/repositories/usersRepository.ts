@@ -1,5 +1,7 @@
 import type { Pool, ResultSetHeader, RowDataPacket } from 'mysql2/promise'
+import type { Pagination } from '../../../contracts/pagination.js'
 import type { UserRole } from '../../../contracts/user.js'
+import { paginate, type Page } from '../database/paginate.js'
 import type { QueryParams } from '../database/queryParams.js'
 
 export interface User {
@@ -9,6 +11,7 @@ export interface User {
   email: string
   avatarPath: string | null
   role: UserRole
+  sessionVersion: number
   lastLoginAt: Date | null
   updatedAt: Date
   createdAt: Date
@@ -21,14 +24,15 @@ type UserRow = User & RowDataPacket
 const SELECT_USER = `
   SELECT
     id,
-    google_id     AS googleId,
+    google_id       AS googleId,
     name,
     email,
-    avatar_path   AS avatarPath,
+    avatar_path     AS avatarPath,
     role,
-    last_login_at AS lastLoginAt,
-    updated_at    AS updatedAt,
-    created_at    AS createdAt
+    session_version AS sessionVersion,
+    last_login_at   AS lastLoginAt,
+    updated_at      AS updatedAt,
+    created_at      AS createdAt
   FROM users`
 
 export const createUsersRepository = (db: Pool) => {
@@ -43,7 +47,8 @@ export const createUsersRepository = (db: Pool) => {
   }
 
   return {
-    findAll: () => selectUsers('ORDER BY name'),
+    findAll: (pagination: Pagination): Promise<Page<User>> =>
+      paginate(db, { select: selectUsers, table: 'users', orderBy: 'name, id' }, pagination),
     findById,
     create: async (user: NewUser) => {
       const [result] = await db.execute<ResultSetHeader>(
@@ -70,6 +75,14 @@ export const createUsersRepository = (db: Pool) => {
       const [result] = await db.execute<ResultSetHeader>(
         'UPDATE users SET role = :role WHERE id = :id',
         { role, id },
+      )
+      return result.affectedRows === 1
+    },
+    revokeSessions: async (id: number, sessionVersion: number) => {
+      const [result] = await db.execute<ResultSetHeader>(
+        `UPDATE users SET session_version = session_version + 1
+         WHERE id = :id AND session_version = :sessionVersion`,
+        { id, sessionVersion },
       )
       return result.affectedRows === 1
     },
