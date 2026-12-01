@@ -21,3 +21,13 @@
   white-space: nowrap;
   border: 0;
 }
+
+.controls {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 1rem;
+}
+
+.sortSelect {
+  min-width: 12rem;
+}
