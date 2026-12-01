@@ -8,6 +8,15 @@ export const TIME_PERIODS = ['BEFORE_LUNCH', 'AFTER_LUNCH', 'ALL_DAY'] as const
 
 export type TimePeriod = (typeof TIME_PERIODS)[number]
 
+export const LUNCH_TIME = '12:00'
+export const END_OF_DAY_TIME = '17:00'
+
+export const TIME_PERIOD_END_TIMES: Record<TimePeriod, string> = {
+  BEFORE_LUNCH: LUNCH_TIME,
+  AFTER_LUNCH: END_OF_DAY_TIME,
+  ALL_DAY: END_OF_DAY_TIME,
+}
+
 export function periodsOverlap(a: TimePeriod, b: TimePeriod): boolean {
   return a === b || a === 'ALL_DAY' || b === 'ALL_DAY'
 }

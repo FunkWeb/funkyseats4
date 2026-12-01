@@ -21,6 +21,7 @@ import { useMigratedTestDatabase } from '../testDatabase.js'
 import { createFixtures, type Fixtures } from '../testFixtures.js'
 
 const TODAY = '2030-01-02'
+const MORNING = '08:00:00'
 const MAX_DAYS_AHEAD = 3
 const UNKNOWN_ID = 0
 
@@ -59,6 +60,7 @@ describe('bookingsService', () => {
   let deletedSeat: number
   let seatInDeletedRoom: number
   let seats: ReturnType<typeof createSeatsRepository>
+  let currentTime: string
 
   const book = (userId: number, overrides: Partial<NewBooking> = {}) =>
     service.create(userId, {
@@ -93,11 +95,12 @@ describe('bookingsService', () => {
       bookings,
       seats,
       rooms: createRoomsRepository(db()),
-      today: () => TODAY,
+      now: () => ({ date: TODAY, time: currentTime }),
     })
   })
 
   beforeEach(async () => {
+    currentTime = MORNING
     ;({ alice, bob, roomId, seatA, seatB } = await fixtures.seedFreshOffice(MAX_DAYS_AHEAD))
     const otherRoomId = await fixtures.storeRoom('other-room', MAX_DAYS_AHEAD)
     otherRoomSeat = await fixtures.storeSeat(otherRoomId, 'B1')
@@ -356,5 +359,60 @@ describe('bookingsService', () => {
         },
       ],
     })
+  })
+
+  it('completePast marks past ACTIVE bookings as COMPLETE, blocks cancellation and preserves stats', async () => {
+    const yesterday = addDays(TODAY, -1)
+    const pastBooking = await bookings.create({
+      seatId: seatA,
+      userId: alice,
+      bookingDate: yesterday,
+      timePeriod: 'BEFORE_LUNCH',
+    })
+    const todayBooking = await book(alice, { seatId: seatB })
+
+    const statsBefore = await service.getStatsForUser(alice)
+    const completedCount = await service.completePast()
+
+    assert.equal(completedCount, 1)
+    assert.equal((await bookings.findById(pastBooking.id))?.status, 'COMPLETE')
+    assert.equal((await bookings.findById(todayBooking.id))?.status, 'ACTIVE')
+    await assert.rejects(service.cancel(candidate(alice), pastBooking.id), ConflictError)
+    assert.deepEqual(await service.getStatsForUser(alice), statsBefore)
+  })
+
+  it('completePast completes BEFORE_LUNCH bookings for today once lunch starts', async () => {
+    const beforeLunch = await book(alice)
+    const afterLunch = await book(alice, { timePeriod: 'AFTER_LUNCH' })
+    const allDay = await book(bob, { seatId: seatB, timePeriod: 'ALL_DAY' })
+
+    currentTime = '11:59:59'
+    assert.equal(await service.completePast(), 0)
+
+    currentTime = '12:00:00'
+    assert.equal(await service.completePast(), 1)
+    assert.equal((await bookings.findById(beforeLunch.id))?.status, 'COMPLETE')
+    assert.equal((await bookings.findById(afterLunch.id))?.status, 'ACTIVE')
+    assert.equal((await bookings.findById(allDay.id))?.status, 'ACTIVE')
+    assert.partialDeepStrictEqual(await service.getStatsForUser(alice), {
+      upcoming: 1,
+      completed: 1,
+    })
+  })
+
+  it('completePast completes AFTER_LUNCH and ALL_DAY bookings for today at the end of the day', async () => {
+    await book(alice)
+    const afterLunch = await book(alice, { timePeriod: 'AFTER_LUNCH' })
+    const allDay = await book(bob, { seatId: seatB, timePeriod: 'ALL_DAY' })
+    const tomorrow = await book(alice, { bookingDate: addDays(TODAY, 1) })
+
+    currentTime = '16:59:59'
+    assert.equal(await service.completePast(), 1)
+
+    currentTime = '17:00:00'
+    assert.equal(await service.completePast(), 2)
+    assert.equal((await bookings.findById(afterLunch.id))?.status, 'COMPLETE')
+    assert.equal((await bookings.findById(allDay.id))?.status, 'COMPLETE')
+    assert.equal((await bookings.findById(tomorrow.id))?.status, 'ACTIVE')
   })
 })
