@@ -15,10 +15,18 @@ describe('bookingsRoutes admin bookings', () => {
   let currentRole: 'ADMIN' | 'CANDIDATE' | 'SUPERVISOR' = 'ADMIN'
   const requests: { filters: BookingFilters; pagination: Pagination }[] = []
   const cancellations: { actorId: number; role: string; bookingId: number }[] = []
+  const createdForUsers: {
+    userId: number
+    booking: { seatId: number; bookingDate: string; timePeriod: string }
+  }[] = []
 
   const bookingsService: BookingsRoutesDeps['bookingsService'] = {
     create: async () => {
       throw new Error('not used')
+    },
+    createForUser: async (userId, booking) => {
+      createdForUsers.push({ userId, booking })
+      return { id: 17, userId, ...booking, status: 'ACTIVE' }
     },
     cancel: async (actor, bookingId) => {
       cancellations.push({ actorId: actor.id, role: actor.role, bookingId })
@@ -52,6 +60,7 @@ describe('bookingsRoutes admin bookings', () => {
 
   before(async () => {
     const app = express()
+    app.use(express.json())
     app.use('/bookings', createBookingsRoutes({ bookingsService, requireAuth }))
     app.use(errorHandler)
     await new Promise<void>((resolve) => {
@@ -68,6 +77,7 @@ describe('bookingsRoutes admin bookings', () => {
     currentRole = 'ADMIN'
     requests.length = 0
     cancellations.length = 0
+    createdForUsers.length = 0
   })
 
   after(async () => {
@@ -126,5 +136,53 @@ describe('bookingsRoutes admin bookings', () => {
     const response = await fetch(`${baseUrl}/bookings/17/cancel`, { method: 'POST' })
     assert.equal(response.status, 204)
     assert.deepEqual(cancellations, [{ actorId: 9, role: 'ADMIN', bookingId: 17 }])
+  })
+
+  it('allows admins to create a booking for a target candidate', async () => {
+    const response = await fetch(`${baseUrl}/bookings/for-user/42`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        seatId: 6,
+        bookingDate: '2030-01-02',
+        timePeriod: 'AFTER_LUNCH',
+      }),
+    })
+
+    assert.equal(response.status, 201)
+    assert.deepEqual(createdForUsers, [
+      {
+        userId: 42,
+        booking: {
+          seatId: 6,
+          bookingDate: '2030-01-02',
+          timePeriod: 'AFTER_LUNCH',
+        },
+      },
+    ])
+    assert.deepEqual(await response.json(), {
+      id: 17,
+      userId: 42,
+      seatId: 6,
+      bookingDate: '2030-01-02',
+      timePeriod: 'AFTER_LUNCH',
+      status: 'ACTIVE',
+    })
+  })
+
+  it('rejects non-admin users from creating a booking for a candidate', async () => {
+    currentRole = 'CANDIDATE'
+    const response = await fetch(`${baseUrl}/bookings/for-user/42`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        seatId: 6,
+        bookingDate: '2030-01-02',
+        timePeriod: 'AFTER_LUNCH',
+      }),
+    })
+
+    assert.equal(response.status, 403)
+    assert.deepEqual(createdForUsers, [])
   })
 })
