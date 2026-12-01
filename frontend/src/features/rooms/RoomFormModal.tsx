@@ -2,7 +2,7 @@ import type { RoomDto } from '../../../../contracts/room'
 import { Button } from '../../components/Button'
 import { Modal } from '../../components/Modal'
 import { Notice } from '../../components/Notice'
-import { errorMessage } from '../../utils/errorMessage'
+import { getErrorStatus } from '../../utils/errorStatus'
 import { RoomForm } from './RoomForm'
 import { useSaveRoom } from './useRooms'
 
@@ -15,16 +15,18 @@ export interface RoomFormModalProps {
 
 const formId = 'room-form'
 
-function getErrorStatus(error: unknown): number | undefined {
-  if (typeof error === 'object' && error !== null && 'status' in error) {
-    return typeof error.status === 'number' ? error.status : undefined
-  }
-  return undefined
-}
-
 function getNorwegianRoomSubmitError(error: unknown): string {
   const status = getErrorStatus(error)
 
+  if (status === 401) {
+    return 'Økten er utløpt. Logg inn på nytt.'
+  }
+  if (status === 403) {
+    return 'Du har ikke tilgang til å lagre rom.'
+  }
+  if (status === 404) {
+    return 'Rommet finnes ikke lenger. Oppdater siden og prøv igjen.'
+  }
   if (status === 409) {
     return 'Det finnes allerede et rom med denne slug-en.'
   }
@@ -37,8 +39,11 @@ function getNorwegianRoomSubmitError(error: unknown): string {
   if (status === 400) {
     return 'Ugyldige data eller ugyldig bildefil. Kontroller feltene og prøv igjen.'
   }
+  if (status === 429) {
+    return 'For mange forespørsler. Prøv igjen senere.'
+  }
 
-  return errorMessage(error, 'Kunne ikke lagre rommet. Prøv igjen.')
+  return 'Kunne ikke lagre rommet. Prøv igjen.'
 }
 
 export function RoomFormModal({ mode, onClose }: RoomFormModalProps) {
@@ -59,7 +64,7 @@ export function RoomFormModal({ mode, onClose }: RoomFormModalProps) {
       footer={
         <>
           <Button type="submit" form={formId} disabled={saveMutation.isPending}>
-            {saveMutation.isPending ? 'Lagrer...' : 'Lagre'}
+            {saveMutation.isPending ? 'Lagrer…' : 'Lagre'}
           </Button>
           <Button variant="outline" onClick={handleClose} disabled={saveMutation.isPending}>
             Avbryt

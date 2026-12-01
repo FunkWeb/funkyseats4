@@ -11,7 +11,7 @@ export interface SpinnerProps {
   className?: string
 }
 
-export function Spinner({ size = 'md', label = 'Loading', className }: SpinnerProps) {
+export function Spinner({ size = 'md', label = 'Laster', className }: SpinnerProps) {
   return (
     <span role="status" className={classNames(styles.spinner, styles[size], className)}>
       <span className={styles.visuallyHidden}>{label}</span>

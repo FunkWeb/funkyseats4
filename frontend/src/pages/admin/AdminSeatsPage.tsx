@@ -117,7 +117,7 @@ export default function AdminSeatsPage() {
 
   return (
     <>
-      <PageHeader title="Admin panel" />
+      <PageHeader title="Administrasjon" />
 
       <section className={styles.section} aria-label="Plasser">
         <SectionHeader
