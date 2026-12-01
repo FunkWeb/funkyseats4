@@ -9,6 +9,7 @@ import { UserIdentity } from '../../components/UserIdentity'
 import { useAuth } from '../../features/auth/useAuth'
 import { ChangeRoleModal, type PendingRoleChange } from '../../features/users/ChangeRoleModal'
 import { ROLE_OPTIONS } from '../../features/users/roleLabels'
+import { Searchbar } from '../../features/users/Searchbar'
 import { useUsers } from '../../features/users/useUsers'
 import styles from './AdminUsersPage.module.css'
 
@@ -27,6 +28,14 @@ export default function AdminUsersPage() {
   const { user: currentUser } = useAuth()
   const { data, isPending, isError } = useUsers()
   const [pendingChange, setPendingChange] = useState<PendingRoleChange | null>(null)
+  const [searchTerm, setSearchTerm] = useState('')
+  const [category, setCategory] = useState<UserRole | ''>('')
+  const users = data ?? []
+  const filteredUsers = users.filter(
+    (user) =>
+      user.name.toLocaleLowerCase().includes(searchTerm.trim().toLocaleLowerCase()) &&
+      (!category || user.role === category),
+  )
 
   const columns: Column<UserDto>[] = [
     {
@@ -72,6 +81,13 @@ export default function AdminUsersPage() {
 
       <section className={styles.section} aria-label="Brukere">
         <SectionHeader title="Brukere" />
+        <Searchbar
+          users={users}
+          searchTerm={searchTerm}
+          category={category}
+          onSearchTermChange={setSearchTerm}
+          onCategoryChange={setCategory}
+        />
 
         {isError ? (
           <Notice
@@ -82,7 +98,7 @@ export default function AdminUsersPage() {
         ) : (
           <DataTable
             columns={columns}
-            data={data?.items ?? []}
+            data={filteredUsers}
             getRowKey={(row) => String(row.id)}
             isLoading={isPending}
             emptyMessage="Ingen brukere funnet."

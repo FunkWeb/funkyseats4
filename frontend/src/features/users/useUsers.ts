@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { UserRole } from '../../../../contracts/user'
-import { getUsers, updateUserRole } from '../../api/usersApi'
+import { getAllUsers, updateUserRole } from '../../api/usersApi'
 
 export const usersQueryKey = ['users'] as const
 
@@ -10,7 +10,7 @@ export interface UpdateUserRoleVariables {
 }
 
 export function useUsers() {
-  return useQuery({ queryKey: usersQueryKey, queryFn: getUsers })
+  return useQuery({ queryKey: usersQueryKey, queryFn: getAllUsers })
 }
 
 export function useUpdateUserRole() {
