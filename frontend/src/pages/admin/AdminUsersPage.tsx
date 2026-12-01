@@ -68,7 +68,7 @@ export default function AdminUsersPage() {
 
   return (
     <>
-      <PageHeader title="Admin panel" />
+      <PageHeader title="Administrasjon" />
 
       <section className={styles.section} aria-label="Brukere">
         <SectionHeader title="Brukere" />

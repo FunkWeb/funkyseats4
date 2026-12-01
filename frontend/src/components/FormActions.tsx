@@ -21,10 +21,10 @@ export function FormActions({
   return (
     <div className={containerClassName}>
       <Button type="submit" disabled={isSaveDisabled}>
-        {isSaving ? 'Saving...' : 'Save'}
+        {isSaving ? 'Lagrer…' : 'Lagre'}
       </Button>
       <Button type="button" variant="accent" onClick={onCancel}>
-        Cancel
+        Avbryt
       </Button>
     </div>
   )

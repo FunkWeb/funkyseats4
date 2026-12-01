@@ -11,10 +11,10 @@ export interface TileCardProps {
 }
 
 const stateLabels: Record<TileCardState, string> = {
-  available: 'Available',
-  selected: 'Selected',
-  booked: 'Booked',
-  unavailable: 'Unavailable',
+  available: 'Ledig',
+  selected: 'Valgt',
+  booked: 'Opptatt',
+  unavailable: 'Utilgjengelig',
 }
 
 export function TileCard({ seat, state, onSelect, disabled = false }: TileCardProps) {
@@ -27,7 +27,7 @@ export function TileCard({ seat, state, onSelect, disabled = false }: TileCardPr
       type="button"
       className={className}
       disabled={isDisabled}
-      aria-label={`Seat ${seat.seatNumber}, ${statusLabel}`}
+      aria-label={`Plass ${seat.seatNumber}, ${statusLabel}`}
       onClick={() => onSelect(seat.id)}
     >
       <span className={styles.seatNumber} aria-hidden="true">

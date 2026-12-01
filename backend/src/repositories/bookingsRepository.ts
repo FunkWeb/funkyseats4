@@ -212,6 +212,22 @@ const createBookingQueries = (db: Executor) => {
       })
       return findById(id)
     },
+    completePastBookings: async (
+      today: string,
+      periodsEndedToday: TimePeriod[],
+    ): Promise<number> => {
+      const [result] = await db.execute<ResultSetHeader>(
+        `UPDATE bookings
+        SET status = 'COMPLETE'
+        WHERE status = 'ACTIVE'
+          AND (
+            booking_date < :today
+            OR (booking_date = :today AND FIND_IN_SET(time_period, :periodsEndedToday) > 0)
+          )`,
+        { today, periodsEndedToday: periodsEndedToday.join(',') },
+      )
+      return result.affectedRows
+    },
     getStatsByUserId: async (userId: number, today: string): Promise<BookingStatsDto> => {
       const currentMonth = today.slice(0, 7)
       const [yearStr, monthStr] = currentMonth.split('-')
@@ -228,7 +244,7 @@ const createBookingQueries = (db: Executor) => {
       const [[statusRow]] = await db.execute<StatusCountRow[]>(
         `SELECT
           COALESCE(SUM(CASE WHEN status = 'ACTIVE' AND DATE_FORMAT(booking_date, '%Y-%m-%d') >= :today THEN 1 ELSE 0 END), 0) AS upcoming,
-          COALESCE(SUM(CASE WHEN status IN ('ACTIVE', 'COMPLETE') AND DATE_FORMAT(booking_date, '%Y-%m-%d') < :today THEN 1 ELSE 0 END), 0) AS completed,
+          COALESCE(SUM(CASE WHEN status = 'COMPLETE' OR (status = 'ACTIVE' AND DATE_FORMAT(booking_date, '%Y-%m-%d') < :today) THEN 1 ELSE 0 END), 0) AS completed,
           COALESCE(SUM(CASE WHEN status = 'CANCELLED' THEN 1 ELSE 0 END), 0) AS cancelled,
           COALESCE(SUM(CASE WHEN status IN ('ACTIVE', 'COMPLETE') AND DATE_FORMAT(booking_date, '%Y-%m') = :currentMonth THEN 1 ELSE 0 END), 0) AS thisMonth
         FROM bookings

@@ -39,7 +39,7 @@ export default function AdminFeaturesPage() {
 
   return (
     <>
-      <PageHeader title="Admin panel" />
+      <PageHeader title="Administrasjon" />
 
       <section className={styles.section} aria-label="Funksjoner">
         <SectionHeader
