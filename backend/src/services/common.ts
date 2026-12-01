@@ -34,8 +34,42 @@ export const toPaginatedResponse = async <T, R>(
 
 const OFFICE_TIME_ZONE = 'Europe/Oslo'
 
-export const todayInOffice = () =>
-  new Intl.DateTimeFormat('en-CA', { timeZone: OFFICE_TIME_ZONE }).format(new Date())
+export interface OfficeDateTime {
+  date: string
+  time: string
+}
+
+const officeDateTimeFormat = new Intl.DateTimeFormat('en-CA', {
+  timeZone: OFFICE_TIME_ZONE,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  hourCycle: 'h23',
+})
+
+export const nowInOffice = (instant = new Date()): OfficeDateTime => {
+  const parts = Object.fromEntries(
+    officeDateTimeFormat.formatToParts(instant).map(({ type, value }) => [type, value]),
+  )
+  return {
+    date: `${parts.year}-${parts.month}-${parts.day}`,
+    time: `${parts.hour}:${parts.minute}:${parts.second}`,
+  }
+}
+
+const officeOffsetMs = (instant: Date) => {
+  const { date, time } = nowInOffice(instant)
+  const wholeSeconds = Math.floor(instant.getTime() / 1000) * 1000
+  return Date.parse(`${date}T${time}Z`) - wholeSeconds
+}
+
+export const officeTimeToInstant = (date: string, time: string): Date => {
+  const wallClockAsUtc = Date.parse(`${date}T${time}:00Z`)
+  return new Date(wallClockAsUtc - officeOffsetMs(new Date(wallClockAsUtc)))
+}
 
 export const addDays = (isoDate: string, days: number) => {
   const date = new Date(`${isoDate}T00:00:00Z`)

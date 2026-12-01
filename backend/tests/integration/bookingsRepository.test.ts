@@ -322,7 +322,7 @@ describe('bookingsRepository', () => {
       },
       {
         upcoming: 2,
-        completed: 0,
+        completed: 1,
         cancelled: 2,
         thisMonth: 3,
         favouriteRoom: {
@@ -347,5 +347,50 @@ describe('bookingsRepository', () => {
       month: DATE.slice(0, 7),
       count: 3,
     })
+  })
+
+  it('completePastBookings transitions only ACTIVE bookings before today to COMPLETE', async () => {
+    const pastActive = await book({ bookingDate: '2030-01-01' })
+    const pastCancelled = await book({
+      seatId: seatB,
+      bookingDate: '2030-01-01',
+    })
+    await bookings.updateStatus(pastCancelled.id, 'CANCELLED')
+    const todayActive = await book({ bookingDate: DATE })
+    const futureActive = await book({ bookingDate: OTHER_DATE })
+
+    const updatedCount = await bookings.completePastBookings(DATE, [])
+
+    assert.equal(updatedCount, 1)
+    assert.equal((await bookings.findById(pastActive.id))?.status, 'COMPLETE')
+    assert.equal((await bookings.findById(pastCancelled.id))?.status, 'CANCELLED')
+    assert.equal((await bookings.findById(todayActive.id))?.status, 'ACTIVE')
+    assert.equal((await bookings.findById(futureActive.id))?.status, 'ACTIVE')
+  })
+
+  it('completePastBookings completes only the given ended periods for today', async () => {
+    const beforeLunch = await book()
+    const afterLunch = await book({ timePeriod: 'AFTER_LUNCH' })
+    const allDay = await book({ seatId: seatB, userId: bob, timePeriod: 'ALL_DAY' })
+    const futureBeforeLunch = await book({ bookingDate: OTHER_DATE })
+
+    assert.equal(await bookings.completePastBookings(DATE, ['BEFORE_LUNCH']), 1)
+    assert.equal((await bookings.findById(beforeLunch.id))?.status, 'COMPLETE')
+    assert.equal((await bookings.findById(afterLunch.id))?.status, 'ACTIVE')
+    assert.equal((await bookings.findById(allDay.id))?.status, 'ACTIVE')
+    assert.equal((await bookings.findById(futureBeforeLunch.id))?.status, 'ACTIVE')
+
+    assert.equal(
+      await bookings.completePastBookings(DATE, ['BEFORE_LUNCH', 'AFTER_LUNCH', 'ALL_DAY']),
+      2,
+    )
+    assert.equal((await bookings.findById(futureBeforeLunch.id))?.status, 'ACTIVE')
+  })
+
+  it('completePastBookings is idempotent when run multiple times', async () => {
+    await book({ bookingDate: '2030-01-01' })
+
+    assert.equal(await bookings.completePastBookings(DATE, []), 1)
+    assert.equal(await bookings.completePastBookings(DATE, []), 0)
   })
 })
