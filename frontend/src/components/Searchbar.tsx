@@ -77,9 +77,7 @@ export function Searchbar({
 
   return (
     <div
-      className={
-        onCategoryChange ? `${styles.searchbar} ${styles.withCategory}` : styles.searchbar
-      }
+      className={onCategoryChange ? `${styles.searchbar} ${styles.withCategory}` : styles.searchbar}
     >
       <div className={styles.search}>
         <TextField
