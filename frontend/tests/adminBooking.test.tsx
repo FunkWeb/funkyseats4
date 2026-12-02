@@ -105,8 +105,10 @@ describe('AdminBookingModal', () => {
 
     render(<AdminBookingModal open onClose={vi.fn()} onSuccess={onSuccess} />)
 
-    await user.selectOptions(screen.getByLabelText('Kandidat'), String(candidate.id))
-    expect(screen.getByLabelText('Kandidat')).toHaveValue(String(candidate.id))
+    await user.type(screen.getByRole('combobox', { name: 'Søk kandidat' }), 'Ada')
+    await user.click(screen.getByRole('option', { name: /Ada Candidate/ }))
+    expect(screen.getByRole('combobox', { name: 'Søk kandidat' })).toHaveValue(candidate.name)
+    expect(screen.getByText(`Valgt: ${candidate.name} (${candidate.email})`)).toBeInTheDocument()
     await user.selectOptions(screen.getByLabelText('Rom'), String(room.id))
     await user.selectOptions(screen.getByLabelText('Plass'), String(seat.id))
     await user.click(screen.getByRole('radio', { name: 'Før lunsj' }))

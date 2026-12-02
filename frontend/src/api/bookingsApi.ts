@@ -8,6 +8,7 @@ import type {
   RoomBookingDto,
 } from '../../../contracts/booking'
 import type { PaginatedResponse } from '../../../contracts/pagination'
+import { fetchAllPages } from './fetchAllPages'
 import { get, post } from './httpClient'
 
 export function getMyBookingStats(): Promise<BookingStatsDto> {
@@ -21,12 +22,18 @@ export function getMyBookings(page: number): Promise<PaginatedResponse<MyBooking
 export function getAllBookings(
   filters: BookingFilters,
   page: number,
+  pageSize?: number,
 ): Promise<PaginatedResponse<AdminBookingDto>> {
   const params = new URLSearchParams({ page: String(page) })
+  if (pageSize !== undefined) params.set('pageSize', String(pageSize))
   for (const [key, value] of Object.entries(filters)) {
     if (value !== undefined) params.set(key, String(value))
   }
   return get<PaginatedResponse<AdminBookingDto>>(`/bookings?${params}`)
+}
+
+export function getAllBookingsUnpaged(filters: BookingFilters = {}): Promise<AdminBookingDto[]> {
+  return fetchAllPages((page, pageSize) => getAllBookings(filters, page, pageSize))
 }
 
 export function getRoomBookings(roomId: number, date: string): Promise<RoomBookingDto[]> {

@@ -11,6 +11,8 @@ import { useCreateBookingForUser } from './useCreateBookingForUser'
 import { useRoomBookings } from './useRoomBookings'
 import { useRoomSeats } from '../seats/useRoomSeats'
 import { useRooms } from '../rooms/useRooms'
+import { filterUsers } from '../users/filterUsers'
+import { UserSearchbar } from '../users/UserSearchbar'
 import { useCandidates } from '../users/useUsers'
 import { getLastBookableDate, getTodayIsoDate } from '../../utils/isoDate'
 import styles from './AdminBookingModal.module.css'
@@ -84,32 +86,18 @@ export function AdminBookingModal({
     [roomBookings.data, seats.data, timePeriod],
   )
 
-  const filteredCandidates = (candidates.data ?? []).filter((candidate) => {
-    const search = candidateSearch.trim().toLocaleLowerCase()
-    return (
-      !search ||
-      candidate.name.toLocaleLowerCase().includes(search) ||
-      candidate.email.toLocaleLowerCase().includes(search)
-    )
-  })
-
-  const handleCandidateChange = (id: string) => {
-    const candidate = candidates.data?.find((item) => String(item.id) === id)
-    setCandidateId(id)
-    setCandidateSearch(candidate?.name ?? '')
-  }
+  const selectedCandidate = candidates.data?.find((item) => String(item.id) === candidateId)
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    const candidate = candidates.data?.find((item) => String(item.id) === candidateId)
-    if (!candidate || !selectedSeatId || !timePeriod) return
+    if (!selectedCandidate || !selectedSeatId || !timePeriod) return
 
     createBooking.mutate(
       {
-        userId: candidate.id,
+        userId: selectedCandidate.id,
         booking: { seatId: selectedSeatId, bookingDate: date, timePeriod },
       },
-      { onSuccess: () => onSuccess(candidate) },
+      { onSuccess: () => onSuccess(selectedCandidate) },
     )
   }
 
@@ -173,31 +161,24 @@ export function AdminBookingModal({
           />
         )}
 
-        <TextField
-          label="Søk kandidat"
-          type="search"
-          value={candidateSearch}
-          onChange={(event) => {
-            setCandidateSearch(event.target.value)
+        <UserSearchbar
+          suggestions={filterUsers(candidates.data ?? [], candidateSearch)}
+          searchTerm={candidateSearch}
+          onSearchTermChange={(value) => {
+            setCandidateSearch(value)
             setCandidateId('')
           }}
-          placeholder="Navn eller e-postadresse"
+          onSelect={(candidate) => setCandidateId(String(candidate.id))}
+          label="Søk kandidat"
+          placeholder={candidates.isPending ? 'Henter kandidater …' : 'Navn eller e-postadresse'}
+          helperText={
+            selectedCandidate
+              ? `Valgt: ${selectedCandidate.name} (${selectedCandidate.email})`
+              : undefined
+          }
+          emptyMessage="Ingen kandidater samsvarer med søket."
           disabled={candidates.isPending || candidates.isError}
         />
-        <Select
-          label="Kandidat"
-          options={filteredCandidates.map((candidate) => ({
-            label: `${candidate.name} (${candidate.email})`,
-            value: String(candidate.id),
-          }))}
-          value={candidateId || null}
-          placeholder={candidates.isPending ? 'Henter kandidater …' : 'Velg kandidat'}
-          disabled={candidates.isPending || candidates.isError || filteredCandidates.length === 0}
-          onChange={handleCandidateChange}
-        />
-        {candidates.isSuccess && filteredCandidates.length === 0 && (
-          <p className={styles.helper}>Ingen kandidater samsvarer med søket.</p>
-        )}
 
         <Select
           label="Rom"
