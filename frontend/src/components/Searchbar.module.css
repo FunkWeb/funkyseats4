@@ -1,14 +1,4 @@
 .searchbar {
-  display: grid;
-  align-items: end;
-  gap: var(--space-4);
-}
-
-.withCategory {
-  grid-template-columns: minmax(0, 2fr) minmax(12rem, 1fr);
-}
-
-.search {
   position: relative;
   min-width: 0;
 }
@@ -46,17 +36,6 @@
   background-color: var(--color-primary-subtle);
 }
 
-.suggestions small {
-  color: var(--color-text-muted);
-  font-size: var(--font-size-xs);
-}
-
 .empty {
   color: var(--color-text-muted) !important;
-}
-
-@media (max-width: 700px) {
-  .withCategory {
-    grid-template-columns: 1fr;
-  }
 }

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { UserRole } from '../../../../contracts/user'
+import { USER_ROLES, type UserRole } from '../../../../contracts/user'
 import { DataTable, type Column } from '../../components/DataTable'
 import { Notice } from '../../components/Notice'
 import { PageHeader } from '../../components/PageHeader'
@@ -12,15 +12,17 @@ import { useAllBookingsUnpaged } from '../../features/bookings/useAllBookings'
 import { ChangeRoleModal, type PendingRoleChange } from '../../features/users/ChangeRoleModal'
 import { filterUsers } from '../../features/users/filterUsers'
 import { ROLE_OPTIONS } from '../../features/users/roleLabels'
-import { Searchbar } from '../../components/Searchbar'
 import {
   enrichUsersWithBookings,
   sortUsers,
   type EnrichedUser,
   type UserSortCategory,
 } from '../../features/users/sortUsers'
+import { UserSearchbar } from '../../features/users/UserSearchbar'
 import { useUsers } from '../../features/users/useUsers'
 import styles from './AdminUsersPage.module.css'
+
+const ROLE_FILTER_OPTIONS = [{ label: 'Alle kategorier', value: '' }, ...ROLE_OPTIONS]
 
 const SORT_OPTIONS: { label: string; value: UserSortCategory }[] = [
   { label: 'Ingen sortering', value: '' },
@@ -115,13 +117,19 @@ export default function AdminUsersPage() {
 
       <section className={styles.section} aria-label="Brukere">
         <SectionHeader title="Brukere" />
-        <Searchbar
-          users={users}
-          searchTerm={searchTerm}
-          category={category}
-          onSearchTermChange={setSearchTerm}
-          onCategoryChange={setCategory}
-        />
+        <div className={styles.filters}>
+          <UserSearchbar
+            suggestions={filteredUsers}
+            searchTerm={searchTerm}
+            onSearchTermChange={setSearchTerm}
+          />
+          <Select
+            label="Kategori"
+            options={ROLE_FILTER_OPTIONS}
+            value={category}
+            onChange={(value) => setCategory(USER_ROLES.find((role) => role === value) ?? '')}
+          />
+        </div>
 
         <div className={styles.controls}>
           <Select

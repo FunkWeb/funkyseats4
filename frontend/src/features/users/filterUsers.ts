@@ -3,7 +3,7 @@ import type { UserDto, UserRole } from '../../../../contracts/user'
 export function filterUsers<T extends UserDto>(
   users: T[],
   searchTerm: string,
-  category: UserRole | '',
+  category: UserRole | '' = '',
 ): T[] {
   const normalizedSearch = searchTerm.trim().toLocaleLowerCase()
 

@@ -1,158 +1,132 @@
-import { useId, useMemo, useState, type KeyboardEvent } from 'react'
-import { USER_ROLES, type UserDto, type UserRole } from '../../../contracts/user'
-import { Select } from './Select'
+import { useId, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { TextField } from './TextField'
-import { filterUsers } from '../features/users/filterUsers'
-import { ROLE_LABELS, ROLE_OPTIONS } from '../features/users/roleLabels'
 import styles from './Searchbar.module.css'
 
-export interface SearchbarProps {
-  users: UserDto[]
+const DEFAULT_MAX_SUGGESTIONS = 8
+
+export interface SearchbarProps<T> {
+  suggestions: T[]
   searchTerm: string
   onSearchTermChange: (value: string) => void
-  onSelect?: (user: UserDto) => void
-  category?: UserRole | ''
-  onCategoryChange?: (value: UserRole | '') => void
-  label?: string
+  onSelect?: (item: T) => void
+  getKey: (item: T) => string | number
+  getLabel: (item: T) => string
+  renderSuggestion?: (item: T) => ReactNode
+  label: string
+  suggestionsLabel: string
+  emptyMessage: string
   placeholder?: string
   helperText?: string
-  emptyMessage?: string
   disabled?: boolean
+  maxSuggestions?: number
 }
 
-const MAX_SUGGESTIONS = 8
-
-export function Searchbar({
-  users,
+export function Searchbar<T>({
+  suggestions,
   searchTerm,
   onSearchTermChange,
   onSelect,
-  category = '',
-  onCategoryChange,
-  label = 'Søk etter navn',
-  placeholder = 'Skriv eller velg et navn',
+  getKey,
+  getLabel,
+  renderSuggestion = getLabel,
+  label,
+  suggestionsLabel,
+  emptyMessage,
+  placeholder,
   helperText,
-  emptyMessage = 'Ingen brukere funnet.',
   disabled = false,
-}: SearchbarProps) {
+  maxSuggestions = DEFAULT_MAX_SUGGESTIONS,
+}: SearchbarProps<T>) {
   const listboxId = useId()
   const [isOpen, setIsOpen] = useState(false)
   const [activeIndex, setActiveIndex] = useState(-1)
-  const suggestions = useMemo(
-    () => filterUsers(users, searchTerm, category).slice(0, MAX_SUGGESTIONS),
-    [category, searchTerm, users],
-  )
+  const visibleSuggestions = suggestions.slice(0, maxSuggestions)
+  const activeSuggestion = isOpen ? visibleSuggestions[activeIndex] : undefined
+  const isListVisible = isOpen && !disabled
+  const optionId = (item: T) => `${listboxId}-${getKey(item)}`
 
-  const selectSuggestion = (user: UserDto) => {
-    onSearchTermChange(user.name)
-    onSelect?.(user)
+  const closeSuggestions = () => {
     setActiveIndex(-1)
     setIsOpen(false)
+  }
+
+  const selectSuggestion = (item: T) => {
+    onSearchTermChange(getLabel(item))
+    onSelect?.(item)
+    closeSuggestions()
   }
 
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'ArrowDown') {
       event.preventDefault()
       setIsOpen(true)
-      setActiveIndex((index) => Math.min(index + 1, suggestions.length - 1))
+      setActiveIndex((index) => Math.min(index + 1, visibleSuggestions.length - 1))
     } else if (event.key === 'ArrowUp') {
       event.preventDefault()
       setActiveIndex((index) => Math.max(index - 1, 0))
-    } else if (event.key === 'Enter' && isOpen && activeIndex >= 0) {
+    } else if (event.key === 'Enter' && activeSuggestion) {
       event.preventDefault()
-      const user = suggestions[activeIndex]
-      if (user) selectSuggestion(user)
+      selectSuggestion(activeSuggestion)
     } else if (event.key === 'Escape') {
       event.preventDefault()
-      setIsOpen(false)
-      setActiveIndex(-1)
+      closeSuggestions()
     }
   }
 
-  const handleCategoryChange = (value: string) => {
-    onCategoryChange?.(USER_ROLES.find((role) => role === value) ?? '')
-    setActiveIndex(-1)
-    setIsOpen(false)
-  }
-
   return (
-    <div
-      className={onCategoryChange ? `${styles.searchbar} ${styles.withCategory}` : styles.searchbar}
-    >
-      <div className={styles.search}>
-        <TextField
-          label={label}
-          type="search"
-          value={searchTerm}
-          autoComplete="off"
-          placeholder={placeholder}
-          helperText={helperText}
-          disabled={disabled}
-          role="combobox"
-          aria-haspopup="listbox"
-          aria-autocomplete="list"
-          aria-expanded={isOpen}
-          aria-controls={isOpen ? listboxId : undefined}
-          aria-activedescendant={
-            isOpen && activeIndex >= 0 && suggestions[activeIndex]
-              ? `${listboxId}-${suggestions[activeIndex].id}`
-              : undefined
-          }
-          onFocus={() => setIsOpen(true)}
-          onBlur={() => {
-            setIsOpen(false)
-            setActiveIndex(-1)
-          }}
-          onClick={() => setIsOpen(true)}
-          onChange={(event) => {
-            onSearchTermChange(event.target.value)
-            setActiveIndex(-1)
-            setIsOpen(true)
-          }}
-          onKeyDown={handleKeyDown}
-        />
-        {isOpen && !disabled && (
-          <ul
-            className={styles.suggestions}
-            id={listboxId}
-            role="listbox"
-            aria-label="Navneforslag"
-          >
-            {suggestions.length > 0 ? (
-              suggestions.map((user, index) => (
-                <li
-                  className={index === activeIndex ? styles.active : undefined}
-                  id={`${listboxId}-${user.id}`}
-                  key={user.id}
-                  role="option"
-                  aria-selected={index === activeIndex}
-                  onMouseDown={(event) => event.preventDefault()}
-                  onMouseEnter={() => setActiveIndex(index)}
-                  onClick={() => selectSuggestion(user)}
-                >
-                  <span>{user.name}</span>
-                  <small>
-                    {user.email} · {ROLE_LABELS[user.role]}
-                  </small>
-                </li>
-              ))
-            ) : (
-              <li className={styles.empty} role="option" aria-disabled="true">
-                {emptyMessage}
+    <div className={styles.searchbar}>
+      <TextField
+        label={label}
+        type="search"
+        value={searchTerm}
+        autoComplete="off"
+        placeholder={placeholder}
+        helperText={helperText}
+        disabled={disabled}
+        role="combobox"
+        aria-haspopup="listbox"
+        aria-autocomplete="list"
+        aria-expanded={isListVisible}
+        aria-controls={isListVisible ? listboxId : undefined}
+        aria-activedescendant={activeSuggestion ? optionId(activeSuggestion) : undefined}
+        onFocus={() => setIsOpen(true)}
+        onBlur={closeSuggestions}
+        onClick={() => setIsOpen(true)}
+        onChange={(event) => {
+          onSearchTermChange(event.target.value)
+          setActiveIndex(-1)
+          setIsOpen(true)
+        }}
+        onKeyDown={handleKeyDown}
+      />
+      {isListVisible && (
+        <ul
+          className={styles.suggestions}
+          id={listboxId}
+          role="listbox"
+          aria-label={suggestionsLabel}
+        >
+          {visibleSuggestions.length > 0 ? (
+            visibleSuggestions.map((item, index) => (
+              <li
+                className={index === activeIndex ? styles.active : undefined}
+                id={optionId(item)}
+                key={getKey(item)}
+                role="option"
+                aria-selected={index === activeIndex}
+                onMouseDown={(event) => event.preventDefault()}
+                onMouseEnter={() => setActiveIndex(index)}
+                onClick={() => selectSuggestion(item)}
+              >
+                {renderSuggestion(item)}
               </li>
-            )}
-          </ul>
-        )}
-      </div>
-
-      {onCategoryChange && (
-        <Select
-          label="Kategori"
-          options={[{ label: 'Alle kategorier', value: '' }, ...ROLE_OPTIONS]}
-          value={category}
-          disabled={disabled}
-          onChange={handleCategoryChange}
-        />
+            ))
+          ) : (
+            <li className={styles.empty} role="option" aria-disabled="true">
+              {emptyMessage}
+            </li>
+          )}
+        </ul>
       )}
     </div>
   )

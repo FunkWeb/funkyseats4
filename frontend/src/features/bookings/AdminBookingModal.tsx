@@ -4,7 +4,6 @@ import type { UserDto } from '../../../../contracts/user'
 import { Button } from '../../components/Button'
 import { Modal } from '../../components/Modal'
 import { Notice } from '../../components/Notice'
-import { Searchbar } from '../../components/Searchbar'
 import { Select } from '../../components/Select'
 import { TextField } from '../../components/TextField'
 import { TimeSlotPicker } from '../../components/TimeSlotPicker'
@@ -12,6 +11,8 @@ import { useCreateBookingForUser } from './useCreateBookingForUser'
 import { useRoomBookings } from './useRoomBookings'
 import { useRoomSeats } from '../seats/useRoomSeats'
 import { useRooms } from '../rooms/useRooms'
+import { filterUsers } from '../users/filterUsers'
+import { UserSearchbar } from '../users/UserSearchbar'
 import { useCandidates } from '../users/useUsers'
 import { getLastBookableDate, getTodayIsoDate } from '../../utils/isoDate'
 import styles from './AdminBookingModal.module.css'
@@ -160,8 +161,8 @@ export function AdminBookingModal({
           />
         )}
 
-        <Searchbar
-          users={candidates.data ?? []}
+        <UserSearchbar
+          suggestions={filterUsers(candidates.data ?? [], candidateSearch)}
           searchTerm={candidateSearch}
           onSearchTermChange={(value) => {
             setCandidateSearch(value)
