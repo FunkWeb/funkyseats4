@@ -1,8 +1,11 @@
 .searchbar {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(12rem, 1fr);
   align-items: end;
   gap: var(--space-4);
+}
+
+.withCategory {
+  grid-template-columns: minmax(0, 2fr) minmax(12rem, 1fr);
 }
 
 .search {
@@ -53,7 +56,7 @@
 }
 
 @media (max-width: 700px) {
-  .searchbar {
+  .withCategory {
     grid-template-columns: 1fr;
   }
 }

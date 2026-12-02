@@ -9,9 +9,15 @@ import styles from './Searchbar.module.css'
 export interface SearchbarProps {
   users: UserDto[]
   searchTerm: string
-  category: UserRole | ''
   onSearchTermChange: (value: string) => void
-  onCategoryChange: (value: UserRole | '') => void
+  onSelect?: (user: UserDto) => void
+  category?: UserRole | ''
+  onCategoryChange?: (value: UserRole | '') => void
+  label?: string
+  placeholder?: string
+  helperText?: string
+  emptyMessage?: string
+  disabled?: boolean
 }
 
 const MAX_SUGGESTIONS = 8
@@ -19,9 +25,15 @@ const MAX_SUGGESTIONS = 8
 export function Searchbar({
   users,
   searchTerm,
-  category,
   onSearchTermChange,
+  onSelect,
+  category = '',
   onCategoryChange,
+  label = 'Søk etter navn',
+  placeholder = 'Skriv eller velg et navn',
+  helperText,
+  emptyMessage = 'Ingen brukere funnet.',
+  disabled = false,
 }: SearchbarProps) {
   const listboxId = useId()
   const [isOpen, setIsOpen] = useState(false)
@@ -33,6 +45,7 @@ export function Searchbar({
 
   const selectSuggestion = (user: UserDto) => {
     onSearchTermChange(user.name)
+    onSelect?.(user)
     setActiveIndex(-1)
     setIsOpen(false)
   }
@@ -57,20 +70,26 @@ export function Searchbar({
   }
 
   const handleCategoryChange = (value: string) => {
-    onCategoryChange(USER_ROLES.find((role) => role === value) ?? '')
+    onCategoryChange?.(USER_ROLES.find((role) => role === value) ?? '')
     setActiveIndex(-1)
     setIsOpen(false)
   }
 
   return (
-    <div className={styles.searchbar}>
+    <div
+      className={
+        onCategoryChange ? `${styles.searchbar} ${styles.withCategory}` : styles.searchbar
+      }
+    >
       <div className={styles.search}>
         <TextField
-          label="Søk etter navn"
+          label={label}
           type="search"
           value={searchTerm}
           autoComplete="off"
-          placeholder="Skriv eller velg et navn"
+          placeholder={placeholder}
+          helperText={helperText}
+          disabled={disabled}
           role="combobox"
           aria-haspopup="listbox"
           aria-autocomplete="list"
@@ -94,7 +113,7 @@ export function Searchbar({
           }}
           onKeyDown={handleKeyDown}
         />
-        {isOpen && (
+        {isOpen && !disabled && (
           <ul
             className={styles.suggestions}
             id={listboxId}
@@ -121,19 +140,22 @@ export function Searchbar({
               ))
             ) : (
               <li className={styles.empty} role="option" aria-disabled="true">
-                Ingen brukere funnet.
+                {emptyMessage}
               </li>
             )}
           </ul>
         )}
       </div>
 
-      <Select
-        label="Kategori"
-        options={[{ label: 'Alle kategorier', value: '' }, ...ROLE_OPTIONS]}
-        value={category}
-        onChange={handleCategoryChange}
-      />
+      {onCategoryChange && (
+        <Select
+          label="Kategori"
+          options={[{ label: 'Alle kategorier', value: '' }, ...ROLE_OPTIONS]}
+          value={category}
+          disabled={disabled}
+          onChange={handleCategoryChange}
+        />
+      )}
     </div>
   )
 }

@@ -10,6 +10,8 @@ export function filterUsers<T extends UserDto>(
   return users.filter(
     (user) =>
       (!category || user.role === category) &&
-      (!normalizedSearch || user.name.toLocaleLowerCase().includes(normalizedSearch)),
+      (!normalizedSearch ||
+        user.name.toLocaleLowerCase().includes(normalizedSearch) ||
+        user.email.toLocaleLowerCase().includes(normalizedSearch)),
   )
 }

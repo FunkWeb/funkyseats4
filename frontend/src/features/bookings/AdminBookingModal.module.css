@@ -6,9 +6,3 @@
   display: grid;
   gap: var(--space-4);
 }
-
-.helper {
-  margin: calc(-1 * var(--space-3)) 0 0;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
-}

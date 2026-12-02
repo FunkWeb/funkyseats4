@@ -30,6 +30,10 @@ describe('filterUsers', () => {
     expect(names(filterUsers(mockUsers, '  ALI ', ''))).toEqual(['Alice Hansen', 'Alina Berg'])
   })
 
+  it('matches email addresses', () => {
+    expect(names(filterUsers(mockUsers, 'bob.olsen@', ''))).toEqual(['Bob Olsen'])
+  })
+
   it('filters by role', () => {
     expect(names(filterUsers(mockUsers, '', 'ADMIN'))).toEqual(['Bob Olsen'])
   })
