@@ -31,6 +31,9 @@ describe('paginated routes', () => {
     create: async () => {
       throw new Error('not used')
     },
+    createForUser: async () => {
+      throw new Error('not used')
+    },
     cancel: async () => {},
     getStatsForUser: async () => {
       throw new Error('not used')

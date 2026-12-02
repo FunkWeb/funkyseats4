@@ -20,6 +20,7 @@ import {
   STATUS_LABELS,
 } from '../../features/bookings/bookingLabels'
 import { useAllBookings } from '../../features/bookings/useAllBookings'
+import { AdminBookingModal } from '../../features/bookings/AdminBookingModal'
 import { useRooms } from '../../features/rooms/useRooms'
 import { formatShortDate, getTodayIsoDate } from '../../utils/isoDate'
 import styles from './AdminBookingsPage.module.css'
@@ -35,6 +36,8 @@ export default function AdminBookingsPage() {
   const [status, setStatus] = useState<BookingStatus | ''>('ACTIVE')
   const [page, setPage] = useState(1)
   const [bookingToCancel, setBookingToCancel] = useState<AdminBookingDto | null>(null)
+  const [isBookingModalOpen, setIsBookingModalOpen] = useState(false)
+  const [bookingSuccess, setBookingSuccess] = useState('')
   const rooms = useRooms()
   const bookings = useAllBookings(
     {
@@ -111,13 +114,32 @@ export default function AdminBookingsPage() {
 
       <section className={styles.section} aria-labelledby="bookings-heading">
         <div className={styles.intro}>
-          <h2 id="bookings-heading" className={styles.heading}>
-            Alle reservasjoner
-          </h2>
+          <div className={styles.introHeading}>
+            <h2 id="bookings-heading" className={styles.heading}>
+              Alle reservasjoner
+            </h2>
+            <Button
+              onClick={() => {
+                setBookingSuccess('')
+                setIsBookingModalOpen(true)
+              }}
+            >
+              Opprett reservasjon
+            </Button>
+          </div>
           <p className={styles.description}>
             Se og administrer reservasjoner på tvers av brukere og rom.
           </p>
         </div>
+
+        {bookingSuccess && (
+          <Notice
+            variant="success"
+            title="Reservasjon opprettet"
+            description={bookingSuccess}
+            onClose={() => setBookingSuccess('')}
+          />
+        )}
 
         <div className={styles.filterPanel} role="group" aria-label="Filtrer reservasjoner">
           <h3 className={styles.filterHeading}>Filtrer</h3>
@@ -190,6 +212,15 @@ export default function AdminBookingsPage() {
           </div>
         )}
       </section>
+
+      <AdminBookingModal
+        open={isBookingModalOpen}
+        onClose={() => setIsBookingModalOpen(false)}
+        onSuccess={(candidate) => {
+          setIsBookingModalOpen(false)
+          setBookingSuccess(`Reservasjonen for ${candidate.name} er opprettet.`)
+        }}
+      />
 
       <Modal
         open={bookingToCancel !== null}

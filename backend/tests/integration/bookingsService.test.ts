@@ -15,6 +15,7 @@ import {
 } from '../../src/repositories/bookingsRepository.js'
 import { createRoomsRepository } from '../../src/repositories/roomsRepository.js'
 import { createSeatsRepository } from '../../src/repositories/seatsRepository.js'
+import { createUsersRepository } from '../../src/repositories/usersRepository.js'
 import { createBookingsService, type BookingsService } from '../../src/services/bookingsService.js'
 import { addDays } from '../../src/services/common.js'
 import { useMigratedTestDatabase } from '../testDatabase.js'
@@ -95,6 +96,7 @@ describe('bookingsService', () => {
       bookings,
       seats,
       rooms: createRoomsRepository(db()),
+      users: createUsersRepository(db()),
       now: () => ({ date: TODAY, time: currentTime }),
     })
   })
@@ -134,6 +136,47 @@ describe('bookingsService', () => {
 
   it('create rejects a seat whose room has been deleted', async () => {
     await assertBookingRejected(alice, { seatId: seatInDeletedRoom }, NotFoundError)
+  })
+
+  it('createForUser creates a booking for a candidate', async () => {
+    assert.partialDeepStrictEqual(
+      await service.createForUser(alice, {
+        seatId: seatA,
+        bookingDate: TODAY,
+        timePeriod: 'BEFORE_LUNCH',
+      }),
+      { userId: alice, seatId: seatA, status: 'ACTIVE' },
+    )
+  })
+
+  it('createForUser rejects a missing user', async () => {
+    await assert.rejects(
+      service.createForUser(UNKNOWN_ID, {
+        seatId: seatA,
+        bookingDate: TODAY,
+        timePeriod: 'BEFORE_LUNCH',
+      }),
+      NotFoundError,
+    )
+  })
+
+  it('createForUser rejects a non-candidate user', async () => {
+    const supervisor = await createUsersRepository(db()).create({
+      googleId: 'google-supervisor',
+      name: 'supervisor',
+      email: 'supervisor@example.com',
+      avatarPath: null,
+      role: 'SUPERVISOR',
+    })
+    await assert.rejects(
+      service.createForUser(supervisor, {
+        seatId: seatA,
+        bookingDate: TODAY,
+        timePeriod: 'BEFORE_LUNCH',
+      }),
+      ValidationError,
+    )
+    assert.deepEqual(await statusesOf(supervisor), [])
   })
 
   for (const [existing, requested, conflicts] of overlapCases) {

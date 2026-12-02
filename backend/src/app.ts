@@ -60,6 +60,7 @@ export const bookingsService = createBookingsService({
   bookings: createBookingsRepository(pool),
   seats,
   rooms,
+  users,
 })
 const roomsService = createRoomsService({
   rooms,
