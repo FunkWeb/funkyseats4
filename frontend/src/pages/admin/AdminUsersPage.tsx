@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { UserDto, UserRole } from '../../../../contracts/user'
+import type { UserRole } from '../../../../contracts/user'
 import { DataTable, type Column } from '../../components/DataTable'
 import { Notice } from '../../components/Notice'
 import { PageHeader } from '../../components/PageHeader'
@@ -7,15 +7,32 @@ import { SectionHeader } from '../../components/SectionHeader'
 import { Select } from '../../components/Select'
 import { UserIdentity } from '../../components/UserIdentity'
 import { useAuth } from '../../features/auth/useAuth'
+import { STATUS_LABELS } from '../../features/bookings/bookingLabels'
+import { useAllBookings } from '../../features/bookings/useAllBookings'
 import { ChangeRoleModal, type PendingRoleChange } from '../../features/users/ChangeRoleModal'
 import { ROLE_OPTIONS } from '../../features/users/roleLabels'
 import { Searchbar } from '../../features/users/Searchbar'
+import {
+  enrichUsersWithBookings,
+  sortUsers,
+  type EnrichedUser,
+  type UserSortCategory,
+} from '../../features/users/sortUsers'
 import { useUsers } from '../../features/users/useUsers'
 import styles from './AdminUsersPage.module.css'
 
+const SORT_OPTIONS: { label: string; value: UserSortCategory }[] = [
+  { label: 'Ingen sortering', value: '' },
+  { label: 'Sist innlogget', value: 'logged-in' },
+  { label: 'Rolle', value: 'role' },
+  { label: 'Plass', value: 'seat' },
+  { label: 'Rom', value: 'room' },
+  { label: 'Status', value: 'status' },
+]
+
 function formatLastLogin(lastLoginAt: string | null): string {
   if (!lastLoginAt) {
-    return '–'
+    return '—'
   }
   return new Date(lastLoginAt).toLocaleDateString('nb-NO', {
     day: 'numeric',
@@ -27,9 +44,11 @@ function formatLastLogin(lastLoginAt: string | null): string {
 export default function AdminUsersPage() {
   const { user: currentUser } = useAuth()
   const { data, isPending, isError } = useUsers()
+  const bookingsQuery = useAllBookings({}, 1)
   const [pendingChange, setPendingChange] = useState<PendingRoleChange | null>(null)
   const [searchTerm, setSearchTerm] = useState('')
   const [category, setCategory] = useState<UserRole | ''>('')
+  const [sortBy, setSortBy] = useState<UserSortCategory>('')
   const users = data ?? []
   const filteredUsers = users.filter(
     (user) =>
@@ -37,7 +56,10 @@ export default function AdminUsersPage() {
       (!category || user.role === category),
   )
 
-  const columns: Column<UserDto>[] = [
+  const enrichedUsers = enrichUsersWithBookings(filteredUsers, bookingsQuery.data?.items ?? [])
+  const sortedUsers = sortUsers(enrichedUsers, sortBy)
+
+  const columns: Column<EnrichedUser>[] = [
     {
       key: 'user',
       header: 'Bruker',
@@ -69,6 +91,21 @@ export default function AdminUsersPage() {
       ),
     },
     {
+      key: 'roomName',
+      header: 'Rom',
+      render: (row) => row.roomName ?? '—',
+    },
+    {
+      key: 'seatNumber',
+      header: 'Plass',
+      render: (row) => row.seatNumber ?? '—',
+    },
+    {
+      key: 'bookingStatus',
+      header: 'Status',
+      render: (row) => (row.bookingStatus ? STATUS_LABELS[row.bookingStatus] : '—'),
+    },
+    {
       key: 'lastLoginAt',
       header: 'Sist innlogget',
       render: (row) => formatLastLogin(row.lastLoginAt),
@@ -89,6 +126,16 @@ export default function AdminUsersPage() {
           onCategoryChange={setCategory}
         />
 
+        <div className={styles.controls}>
+          <Select
+            className={styles.sortSelect}
+            label="Sorter etter"
+            options={SORT_OPTIONS}
+            value={sortBy}
+            onChange={(value) => setSortBy(value as UserSortCategory)}
+          />
+        </div>
+
         {isError ? (
           <Notice
             variant="danger"
@@ -98,7 +145,7 @@ export default function AdminUsersPage() {
         ) : (
           <DataTable
             columns={columns}
-            data={filteredUsers}
+            data={sortedUsers}
             getRowKey={(row) => String(row.id)}
             isLoading={isPending}
             emptyMessage="Ingen brukere funnet."
