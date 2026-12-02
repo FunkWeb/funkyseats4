@@ -1,8 +1,8 @@
 import { useId, useMemo, useState, type KeyboardEvent } from 'react'
-import { USER_ROLES, type UserDto, type UserRole } from '../../../../contracts/user'
-import { Select } from '../../components/Select'
-import { TextField } from '../../components/TextField'
-import { ROLE_LABELS, ROLE_OPTIONS } from './roleLabels'
+import { USER_ROLES, type UserDto, type UserRole } from '../../../contracts/user'
+import { Select } from './Select'
+import { TextField } from './TextField'
+import { ROLE_LABELS, ROLE_OPTIONS } from '../features/users/roleLabels'
 import styles from './Searchbar.module.css'
 
 export interface SearchbarProps {

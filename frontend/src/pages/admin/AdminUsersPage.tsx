@@ -11,7 +11,7 @@ import { STATUS_LABELS } from '../../features/bookings/bookingLabels'
 import { useAllBookings } from '../../features/bookings/useAllBookings'
 import { ChangeRoleModal, type PendingRoleChange } from '../../features/users/ChangeRoleModal'
 import { ROLE_OPTIONS } from '../../features/users/roleLabels'
-import { Searchbar } from '../../features/users/Searchbar'
+import { Searchbar } from '../../components/Searchbar'
 import {
   enrichUsersWithBookings,
   sortUsers,
