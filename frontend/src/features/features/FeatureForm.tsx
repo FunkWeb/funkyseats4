@@ -1,16 +1,25 @@
-import { useEffect, useId, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import type { FeatureCategory, FeatureDto } from '../../../../contracts/feature'
-import { Button } from '../../components/Button'
+import { FileUpload } from '../../components/FileUpload'
 import { FeatureIcon } from '../../components/FeatureIcons'
 import { FormActions } from '../../components/FormActions'
 import { Select, type SelectOption } from '../../components/Select'
 import { TextArea } from '../../components/TextArea'
 import { TextField } from '../../components/TextField'
+import { useFileField } from '../../hooks/useFileField'
+import { createFileRules } from '../../utils/fileRules'
 import { CATEGORY_TITLES, FEATURE_CATEGORY_LIST } from './featureCategories'
 import styles from './FeatureForm.module.css'
 
 const MAX_NAME_LENGTH = 50
-const MAX_ICON_SIZE_BYTES = 100 * 1024
+
+const ICON_RULES = createFileRules({
+  extensions: ['.svg'],
+  mimeTypes: ['image/svg+xml'],
+  maxBytes: 100 * 1024,
+  typeError: 'Ikonet må være en SVG-fil (.svg).',
+  sizeError: 'Ikonfilen kan ikke være større enn 100 KB.',
+})
 
 const CATEGORY_OPTIONS: SelectOption[] = FEATURE_CATEGORY_LIST.map((category) => ({
   value: category,
@@ -36,42 +45,17 @@ function isFeatureCategory(value: string): value is FeatureCategory {
   return (FEATURE_CATEGORY_LIST as readonly string[]).includes(value)
 }
 
-function isValidSvgFile(file: File): boolean {
-  const hasSvgMime = file.type === 'image/svg+xml' || file.type === ''
-  const hasSvgExtension = file.name.toLowerCase().endsWith('.svg')
-  return hasSvgMime && hasSvgExtension
-}
-
 export function FeatureForm({
   initialValues,
   isSaving = false,
   onCancel,
   onSubmit,
 }: FeatureFormProps) {
-  const fileInputId = useId()
-  const fileInput = useRef<HTMLInputElement>(null)
   const [name, setName] = useState(initialValues?.name ?? '')
   const [category, setCategory] = useState<FeatureCategory | null>(initialValues?.category ?? null)
   const [description, setDescription] = useState(initialValues?.description ?? '')
-  const [iconPath, setIconPath] = useState<string | null>(initialValues?.iconPath ?? null)
-  const [iconFile, setIconFile] = useState<File | null>(null)
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null)
-  const [fileError, setFileError] = useState<string | undefined>(undefined)
+  const icon = useFileField(initialValues?.iconPath ?? null)
   const [hasSubmitted, setHasSubmitted] = useState(false)
-
-  useEffect(() => {
-    if (!iconFile) {
-      setPreviewUrl(null)
-      return
-    }
-
-    const objectUrl = URL.createObjectURL(iconFile)
-    setPreviewUrl(objectUrl)
-
-    return () => {
-      URL.revokeObjectURL(objectUrl)
-    }
-  }, [iconFile])
 
   const trimmedName = name.trim()
   const nameError = !hasSubmitted
@@ -88,35 +72,8 @@ export function FeatureForm({
     trimmedName.length > 0 ||
     category !== null ||
     description.trim().length > 0 ||
-    iconFile !== null ||
-    iconPath !== (initialValues?.iconPath ?? null)
-
-  function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0] ?? null
-
-    if (!file) {
-      setIconFile(null)
-      setFileError(undefined)
-      return
-    }
-
-    if (!isValidSvgFile(file)) {
-      setIconFile(null)
-      setFileError('Ikonet må være en SVG-fil (.svg).')
-      event.target.value = ''
-      return
-    }
-
-    if (file.size > MAX_ICON_SIZE_BYTES) {
-      setIconFile(null)
-      setFileError('Ikonfilen kan ikke være større enn 100 KB.')
-      event.target.value = ''
-      return
-    }
-
-    setFileError(undefined)
-    setIconFile(file)
-  }
+    icon.file !== null ||
+    icon.path !== (initialValues?.iconPath ?? null)
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -124,14 +81,13 @@ export function FeatureForm({
 
     if (trimmedName.length === 0 || trimmedName.length > MAX_NAME_LENGTH) return
     if (category === null) return
-    if (fileError) return
 
     onSubmit({
       name: trimmedName,
       category,
       description: description.trim() || null,
-      iconPath,
-      iconFile,
+      iconPath: icon.path,
+      iconFile: icon.file,
     })
   }
 
@@ -169,43 +125,15 @@ export function FeatureForm({
         disabled={isSaving}
       />
 
-      <div className={styles.iconField}>
-        <label className={styles.label} htmlFor={fileInputId}>
-          Ikon (valgfritt)
-        </label>
-        <div className={styles.iconRow}>
-          <span className={styles.preview}>
-            <FeatureIcon iconPath={previewUrl ?? iconPath} />
-          </span>
-          <input
-            id={fileInputId}
-            className={styles.fileInput}
-            type="file"
-            accept=".svg,image/svg+xml"
-            ref={fileInput}
-            onChange={handleFileChange}
-            disabled={isSaving}
-          />
-          {(iconPath !== null || iconFile !== null) && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={isSaving}
-              onClick={() => {
-                setIconPath(null)
-                setIconFile(null)
-                setFileError(undefined)
-                if (fileInput.current) fileInput.current.value = ''
-              }}
-            >
-              Fjern ikon
-            </Button>
-          )}
-        </div>
-        <span className={styles.helper}>Kun SVG-filer (.svg), maks 100 KB.</span>
-        {fileError && <span className={styles.error}>{fileError}</span>}
-      </div>
+      <FileUpload
+        label="Ikon (valgfritt)"
+        helperText="Kun SVG-filer (.svg), maks 100 KB."
+        removeLabel="Fjern ikon"
+        disabled={isSaving}
+        {...ICON_RULES}
+        {...icon.uploadProps}
+        renderPreview={(previewUrl) => <FeatureIcon iconPath={previewUrl ?? icon.path} />}
+      />
 
       <FormActions isDirty={isDirty} isSaving={isSaving} onCancel={onCancel} />
     </form>

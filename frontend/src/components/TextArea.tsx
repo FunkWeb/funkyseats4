@@ -1,4 +1,5 @@
-import { useId, type TextareaHTMLAttributes } from 'react'
+import { type TextareaHTMLAttributes } from 'react'
+import { useFieldIds } from '../hooks/useFieldIds'
 import styles from './TextArea.module.css'
 
 export interface TextAreaProps extends Omit<
@@ -11,11 +12,7 @@ export interface TextAreaProps extends Omit<
 }
 
 export function TextArea({ label, error, helperText, ...textareaProps }: TextAreaProps) {
-  const id = useId()
-  const helperId = `${id}-helper`
-  const errorId = `${id}-error`
-  const describedBy =
-    [helperText && helperId, error && errorId].filter(Boolean).join(' ') || undefined
+  const { id, helperId, errorId, describedBy } = useFieldIds(helperText, error)
 
   return (
     <div className={styles.field}>
