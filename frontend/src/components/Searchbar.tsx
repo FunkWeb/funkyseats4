@@ -2,6 +2,7 @@ import { useId, useMemo, useState, type KeyboardEvent } from 'react'
 import { USER_ROLES, type UserDto, type UserRole } from '../../../contracts/user'
 import { Select } from './Select'
 import { TextField } from './TextField'
+import { filterUsers } from '../features/users/filterUsers'
 import { ROLE_LABELS, ROLE_OPTIONS } from '../features/users/roleLabels'
 import styles from './Searchbar.module.css'
 
@@ -25,18 +26,9 @@ export function Searchbar({
   const listboxId = useId()
   const [isOpen, setIsOpen] = useState(false)
   const [activeIndex, setActiveIndex] = useState(-1)
-  const normalizedSearch = searchTerm.trim().toLocaleLowerCase()
-
   const suggestions = useMemo(
-    () =>
-      users
-        .filter(
-          (user) =>
-            (!category || user.role === category) &&
-            (!normalizedSearch || user.name.toLocaleLowerCase().includes(normalizedSearch)),
-        )
-        .slice(0, MAX_SUGGESTIONS),
-    [category, normalizedSearch, users],
+    () => filterUsers(users, searchTerm, category).slice(0, MAX_SUGGESTIONS),
+    [category, searchTerm, users],
   )
 
   const selectSuggestion = (user: UserDto) => {

@@ -10,6 +10,7 @@ import { useAuth } from '../../features/auth/useAuth'
 import { STATUS_LABELS } from '../../features/bookings/bookingLabels'
 import { useAllBookings } from '../../features/bookings/useAllBookings'
 import { ChangeRoleModal, type PendingRoleChange } from '../../features/users/ChangeRoleModal'
+import { filterUsers } from '../../features/users/filterUsers'
 import { ROLE_OPTIONS } from '../../features/users/roleLabels'
 import { Searchbar } from '../../components/Searchbar'
 import {
@@ -50,11 +51,7 @@ export default function AdminUsersPage() {
   const [category, setCategory] = useState<UserRole | ''>('')
   const [sortBy, setSortBy] = useState<UserSortCategory>('')
   const users = data ?? []
-  const filteredUsers = users.filter(
-    (user) =>
-      user.name.toLocaleLowerCase().includes(searchTerm.trim().toLocaleLowerCase()) &&
-      (!category || user.role === category),
-  )
+  const filteredUsers = filterUsers(users, searchTerm, category)
 
   const enrichedUsers = enrichUsersWithBookings(filteredUsers, bookingsQuery.data?.items ?? [])
   const sortedUsers = sortUsers(enrichedUsers, sortBy)
