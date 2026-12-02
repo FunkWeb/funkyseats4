@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import type { FeatureCategory, FeatureDto } from '../../../../contracts/feature'
 import { FileUpload } from '../../components/FileUpload'
 import { FeatureIcon } from '../../components/FeatureIcons'
@@ -6,11 +6,20 @@ import { FormActions } from '../../components/FormActions'
 import { Select, type SelectOption } from '../../components/Select'
 import { TextArea } from '../../components/TextArea'
 import { TextField } from '../../components/TextField'
+import { useFileField } from '../../hooks/useFileField'
+import { createFileRules } from '../../utils/fileRules'
 import { CATEGORY_TITLES, FEATURE_CATEGORY_LIST } from './featureCategories'
 import styles from './FeatureForm.module.css'
 
 const MAX_NAME_LENGTH = 50
-const MAX_ICON_SIZE_BYTES = 100 * 1024
+
+const ICON_RULES = createFileRules({
+  extensions: ['.svg'],
+  mimeTypes: ['image/svg+xml'],
+  maxBytes: 100 * 1024,
+  typeError: 'Ikonet må være en SVG-fil (.svg).',
+  sizeError: 'Ikonfilen kan ikke være større enn 100 KB.',
+})
 
 const CATEGORY_OPTIONS: SelectOption[] = FEATURE_CATEGORY_LIST.map((category) => ({
   value: category,
@@ -36,18 +45,6 @@ function isFeatureCategory(value: string): value is FeatureCategory {
   return (FEATURE_CATEGORY_LIST as readonly string[]).includes(value)
 }
 
-function isValidSvgFile(file: File): boolean {
-  const hasSvgMime = file.type === 'image/svg+xml' || file.type === ''
-  const hasSvgExtension = file.name.toLowerCase().endsWith('.svg')
-  return hasSvgMime && hasSvgExtension
-}
-
-function validateIconFile(file: File): string | undefined {
-  if (!isValidSvgFile(file)) return 'Ikonet må være en SVG-fil (.svg).'
-  if (file.size > MAX_ICON_SIZE_BYTES) return 'Ikonfilen kan ikke være større enn 100 KB.'
-  return undefined
-}
-
 export function FeatureForm({
   initialValues,
   isSaving = false,
@@ -57,9 +54,7 @@ export function FeatureForm({
   const [name, setName] = useState(initialValues?.name ?? '')
   const [category, setCategory] = useState<FeatureCategory | null>(initialValues?.category ?? null)
   const [description, setDescription] = useState(initialValues?.description ?? '')
-  const [iconPath, setIconPath] = useState<string | null>(initialValues?.iconPath ?? null)
-  const [iconFile, setIconFile] = useState<File | null>(null)
-  const fileHasError = useRef(false)
+  const icon = useFileField(initialValues?.iconPath ?? null)
   const [hasSubmitted, setHasSubmitted] = useState(false)
 
   const trimmedName = name.trim()
@@ -77,8 +72,8 @@ export function FeatureForm({
     trimmedName.length > 0 ||
     category !== null ||
     description.trim().length > 0 ||
-    iconFile !== null ||
-    iconPath !== (initialValues?.iconPath ?? null)
+    icon.file !== null ||
+    icon.path !== (initialValues?.iconPath ?? null)
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -86,14 +81,13 @@ export function FeatureForm({
 
     if (trimmedName.length === 0 || trimmedName.length > MAX_NAME_LENGTH) return
     if (category === null) return
-    if (fileHasError.current) return
 
     onSubmit({
       name: trimmedName,
       category,
       description: description.trim() || null,
-      iconPath,
-      iconFile,
+      iconPath: icon.path,
+      iconFile: icon.file,
     })
   }
 
@@ -133,22 +127,12 @@ export function FeatureForm({
 
       <FileUpload
         label="Ikon (valgfritt)"
-        accept=".svg,image/svg+xml"
         helperText="Kun SVG-filer (.svg), maks 100 KB."
         removeLabel="Fjern ikon"
         disabled={isSaving}
-        file={iconFile}
-        hasValue={iconPath !== null || iconFile !== null}
-        validate={validateIconFile}
-        onFileChange={setIconFile}
-        onRemove={() => {
-          setIconPath(null)
-          setIconFile(null)
-        }}
-        onValidationChange={(hasError) => {
-          fileHasError.current = hasError
-        }}
-        renderPreview={(previewUrl) => <FeatureIcon iconPath={previewUrl ?? iconPath} />}
+        {...ICON_RULES}
+        {...icon.uploadProps}
+        renderPreview={(previewUrl) => <FeatureIcon iconPath={previewUrl ?? icon.path} />}
       />
 
       <FormActions isDirty={isDirty} isSaving={isSaving} onCancel={onCancel} />

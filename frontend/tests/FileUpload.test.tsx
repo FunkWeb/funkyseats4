@@ -1,166 +1,146 @@
-import { useState } from 'react'
-import { render, renderHook, screen } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { FileUpload } from '../src/components/FileUpload'
-import { useFilePreview } from '../src/hooks/useFilePreview'
+import { describe, expect, it, vi } from 'vitest'
+import { FileUpload, type FileUploadProps } from '../src/components/FileUpload'
+import { FeatureForm } from '../src/features/features/FeatureForm'
+import { FEATURE_CATEGORY_LIST } from '../src/features/features/featureCategories'
+import { useFileField } from '../src/hooks/useFileField'
+import { createFileRules } from '../src/utils/fileRules'
 
-const MAX_FILE_SIZE = 4
-
-afterEach(() => {
-  vi.restoreAllMocks()
+const SVG_RULES = createFileRules({
+  extensions: ['.svg'],
+  mimeTypes: ['image/svg+xml'],
+  maxBytes: 4,
+  typeError: 'Ugyldig filtype.',
+  sizeError: 'Filen er for stor.',
 })
 
-function validateFile(file: File): string | undefined {
-  if (file.type !== 'image/svg+xml') return 'Ugyldig filtype.'
-  if (file.size > MAX_FILE_SIZE) return 'Filen er for stor.'
-  return undefined
-}
+const svgFile = (content = 'svg') => new File([content], 'icon.svg', { type: 'image/svg+xml' })
 
-function StatefulFileUpload({ onRemove = vi.fn() }: { onRemove?: () => void }) {
-  const [file, setFile] = useState<File | null>(null)
+function ConnectedFileUpload({
+  initialPath = null,
+  onRemove,
+}: {
+  initialPath?: string | null
+  onRemove?: () => void
+}) {
+  const field = useFileField(initialPath)
 
   return (
     <FileUpload
       label="Ikon"
-      accept=".svg,image/svg+xml"
       helperText="Velg en SVG-fil."
       removeLabel="Fjern ikon"
-      file={file}
-      hasValue={file !== null}
-      validate={validateFile}
-      onFileChange={setFile}
+      {...SVG_RULES}
+      {...field.uploadProps}
       onRemove={() => {
-        setFile(null)
-        onRemove()
+        field.uploadProps.onRemove()
+        onRemove?.()
       }}
       renderPreview={() => null}
     />
   )
 }
 
+function renderFileUpload(overrides: Partial<FileUploadProps> = {}) {
+  const props: FileUploadProps = {
+    label: 'Ikon',
+    helperText: 'Velg en SVG-fil.',
+    file: null,
+    canRemove: false,
+    onFileChange: vi.fn(),
+    onReject: vi.fn(),
+    onRemove: vi.fn(),
+    renderPreview: () => null,
+    ...SVG_RULES,
+    ...overrides,
+  }
+  render(<FileUpload {...props} />)
+  return props
+}
+
 describe('FileUpload', () => {
-  it('creates and revokes preview URLs when the file changes and on unmount', () => {
-    const firstFile = new File(['first'], 'first.svg', { type: 'image/svg+xml' })
-    const secondFile = new File(['second'], 'second.svg', { type: 'image/svg+xml' })
-    const createObjectURL = vi.spyOn(URL, 'createObjectURL')
-    const revokeObjectURL = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
-    createObjectURL.mockReturnValueOnce('blob:first').mockReturnValueOnce('blob:second')
-
-    const { result, rerender, unmount } = renderHook(
-      ({ file }: { file: File | null }) => useFilePreview(file),
-      { initialProps: { file: firstFile } },
-    )
-
-    expect(createObjectURL).toHaveBeenCalledWith(firstFile)
-    expect(result.current).toBe('blob:first')
-
-    rerender({ file: secondFile })
-
-    expect(revokeObjectURL).toHaveBeenCalledWith('blob:first')
-    expect(createObjectURL).toHaveBeenCalledWith(secondFile)
-    expect(result.current).toBe('blob:second')
-
-    unmount()
-
-    expect(revokeObjectURL).toHaveBeenCalledWith('blob:second')
-  })
-
   it('accepts a valid file', async () => {
     const user = userEvent.setup()
-    const file = new File(['svg'], 'icon.svg', { type: 'image/svg+xml' })
-    const onFileChange = vi.fn()
-
-    render(
-      <FileUpload
-        label="Ikon"
-        accept=".svg"
-        helperText="Velg en SVG-fil."
-        removeLabel="Fjern ikon"
-        file={null}
-        hasValue={false}
-        validate={validateFile}
-        onFileChange={onFileChange}
-        onRemove={vi.fn()}
-        renderPreview={() => null}
-      />,
-    )
+    const file = svgFile()
+    const { onFileChange, onReject } = renderFileUpload()
 
     await user.upload(screen.getByLabelText('Ikon'), file)
 
     expect(onFileChange).toHaveBeenCalledWith(file)
-    expect(screen.queryByText('Ugyldig filtype.')).not.toBeInTheDocument()
+    expect(onReject).not.toHaveBeenCalled()
   })
 
-  it('reports an invalid file type and resets the input', async () => {
+  it('rejects an invalid file type and resets the input', async () => {
     const user = userEvent.setup({ applyAccept: false })
-    const onFileChange = vi.fn()
+    const { onFileChange, onReject } = renderFileUpload()
 
-    render(
-      <FileUpload
-        label="Ikon"
-        accept=".svg"
-        helperText="Velg en SVG-fil."
-        removeLabel="Fjern ikon"
-        file={null}
-        hasValue={false}
-        validate={validateFile}
-        onFileChange={onFileChange}
-        onRemove={vi.fn()}
-        renderPreview={() => null}
-      />,
-    )
-
-    const input = screen.getByLabelText('Ikon') as HTMLInputElement
+    const input = screen.getByLabelText<HTMLInputElement>('Ikon')
     await user.upload(input, new File(['png'], 'image.png', { type: 'image/png' }))
 
-    expect(screen.getByText('Ugyldig filtype.')).toBeInTheDocument()
-    expect(onFileChange).toHaveBeenCalledWith(null)
+    expect(onReject).toHaveBeenCalledWith('Ugyldig filtype.')
+    expect(onFileChange).not.toHaveBeenCalled()
     expect(input.value).toBe('')
   })
 
-  it('reports a file that is too large', async () => {
+  it('shows the rejection error accessibly and clears it on a valid pick', async () => {
     const user = userEvent.setup()
+    render(<ConnectedFileUpload />)
 
-    render(
-      <FileUpload
-        label="Ikon"
-        accept=".svg"
-        helperText="Velg en SVG-fil."
-        removeLabel="Fjern ikon"
-        file={null}
-        hasValue={false}
-        validate={validateFile}
-        onFileChange={vi.fn()}
-        onRemove={vi.fn()}
-        renderPreview={() => null}
-      />,
-    )
+    const input = screen.getByLabelText('Ikon')
+    await user.upload(input, svgFile('12345'))
 
-    await user.upload(
-      screen.getByLabelText('Ikon'),
-      new File(['12345'], 'large.svg', { type: 'image/svg+xml' }),
-    )
+    expect(screen.getByRole('alert')).toHaveTextContent('Filen er for stor.')
+    expect(input).toHaveAttribute('aria-invalid', 'true')
+    expect(input).toHaveAccessibleDescription('Velg en SVG-fil. Filen er for stor.')
 
-    expect(screen.getByText('Filen er for stor.')).toBeInTheDocument()
+    await user.upload(input, svgFile())
+
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(input).toHaveAttribute('aria-invalid', 'false')
   })
 
   it('removes a selected file and only shows the remove button when a value exists', async () => {
     const user = userEvent.setup()
     const onRemove = vi.fn()
-
-    render(<StatefulFileUpload onRemove={onRemove} />)
+    render(<ConnectedFileUpload onRemove={onRemove} />)
 
     expect(screen.queryByRole('button', { name: 'Fjern ikon' })).not.toBeInTheDocument()
 
-    const input = screen.getByLabelText('Ikon') as HTMLInputElement
-    await user.upload(input, new File(['svg'], 'icon.svg', { type: 'image/svg+xml' }))
-    expect(screen.getByRole('button', { name: 'Fjern ikon' })).toBeInTheDocument()
-
+    const input = screen.getByLabelText<HTMLInputElement>('Ikon')
+    await user.upload(input, svgFile())
     await user.click(screen.getByRole('button', { name: 'Fjern ikon' }))
 
     expect(onRemove).toHaveBeenCalledOnce()
     expect(screen.queryByRole('button', { name: 'Fjern ikon' })).not.toBeInTheDocument()
     expect(input.value).toBe('')
+  })
+
+  it('shows the remove button for an existing saved path', () => {
+    render(<ConnectedFileUpload initialPath="/icons/wifi.svg" />)
+
+    expect(screen.getByRole('button', { name: 'Fjern ikon' })).toBeInTheDocument()
+  })
+})
+
+describe('FeatureForm icon upload', () => {
+  it('still submits after a rejected icon on the optional field', async () => {
+    const user = userEvent.setup({ applyAccept: false })
+    const onSubmit = vi.fn()
+    render(<FeatureForm onCancel={vi.fn()} onSubmit={onSubmit} />)
+
+    await user.type(screen.getByLabelText('Navn'), 'Wifi')
+    await user.selectOptions(screen.getByLabelText('Kategori'), FEATURE_CATEGORY_LIST[0])
+    await user.upload(
+      screen.getByLabelText('Ikon (valgfritt)'),
+      new File(['png'], 'icon.png', { type: 'image/png' }),
+    )
+    expect(screen.getByRole('alert')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Lagre' }))
+
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'Wifi', iconFile: null, iconPath: null }),
+    )
   })
 })

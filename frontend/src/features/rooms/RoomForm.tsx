@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import {
   isValidSeatMapPath,
   type CreateRoomRequest,
@@ -7,6 +7,8 @@ import {
 import { FileUpload } from '../../components/FileUpload'
 import { TextArea } from '../../components/TextArea'
 import { TextField } from '../../components/TextField'
+import { useFileField } from '../../hooks/useFileField'
+import { createFileRules } from '../../utils/fileRules'
 import {
   emptyRoomForm,
   roomToFormValues,
@@ -17,22 +19,13 @@ import {
 } from './roomFormUtils'
 import styles from './RoomForm.module.css'
 
-const MAX_SEAT_MAP_BYTES = 2 * 1024 * 1024
-const ALLOWED_MIME_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp'])
-const ALLOWED_EXTENSIONS = ['.png', '.jpg', '.jpeg', '.webp']
-
-function isValidSeatMapFile(file: File): boolean {
-  const lowerName = file.name.toLowerCase()
-  const hasAllowedExtension = ALLOWED_EXTENSIONS.some((ext) => lowerName.endsWith(ext))
-  const hasAllowedMime = file.type === '' || ALLOWED_MIME_TYPES.has(file.type.toLowerCase())
-  return hasAllowedExtension && hasAllowedMime
-}
-
-function validateSeatMapFile(file: File): string | undefined {
-  if (!isValidSeatMapFile(file)) return 'Romkartet må være en PNG-, JPEG- eller WebP-fil.'
-  if (file.size > MAX_SEAT_MAP_BYTES) return 'Romkartet kan ikke være større enn 2 MB.'
-  return undefined
-}
+const SEAT_MAP_RULES = createFileRules({
+  extensions: ['.png', '.jpg', '.jpeg', '.webp'],
+  mimeTypes: ['image/png', 'image/jpeg', 'image/webp'],
+  maxBytes: 2 * 1024 * 1024,
+  typeError: 'Romkartet må være en PNG-, JPEG- eller WebP-fil.',
+  sizeError: 'Romkartet kan ikke være større enn 2 MB.',
+})
 
 export interface RoomFormSubmitData {
   input: CreateRoomRequest
@@ -52,9 +45,7 @@ export function RoomForm({ id, room, disabled = false, onSubmit }: RoomFormProps
   )
   const [slugEdited, setSlugEdited] = useState(Boolean(room))
   const [hasSubmitted, setHasSubmitted] = useState(false)
-  const [seatMapPath, setSeatMapPath] = useState<string | null>(room?.seatMapPath ?? null)
-  const [seatMapFile, setSeatMapFile] = useState<File | null>(null)
-  const fileHasError = useRef(false)
+  const seatMap = useFileField(room?.seatMapPath ?? null)
 
   const errors = validateRoomForm(values)
   const visibleErrors = hasSubmitted ? errors : {}
@@ -66,13 +57,13 @@ export function RoomForm({ id, room, disabled = false, onSubmit }: RoomFormProps
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setHasSubmitted(true)
-    if (Object.keys(errors).length || fileHasError.current) return
+    if (Object.keys(errors).length) return
     onSubmit({
       input: {
         ...toRoomRequest(values),
-        seatMapPath,
+        seatMapPath: seatMap.path,
       },
-      seatMapFile,
+      seatMapFile: seatMap.file,
     })
   }
 
@@ -126,25 +117,16 @@ export function RoomForm({ id, room, disabled = false, onSubmit }: RoomFormProps
 
       <FileUpload
         label="Romkart (valgfritt)"
-        accept=".png,.jpg,.jpeg,.webp"
         helperText="PNG, JPEG eller WebP, maks 2 MB."
         removeLabel="Fjern romkart"
         disabled={disabled}
-        file={seatMapFile}
-        hasValue={seatMapPath !== null || seatMapFile !== null}
         placement="above"
-        validate={validateSeatMapFile}
-        onFileChange={setSeatMapFile}
-        onRemove={() => {
-          setSeatMapPath(null)
-          setSeatMapFile(null)
-        }}
-        onValidationChange={(hasError) => {
-          fileHasError.current = hasError
-        }}
+        {...SEAT_MAP_RULES}
+        {...seatMap.uploadProps}
         renderPreview={(previewUrl) => {
+          const savedPath = seatMap.path
           const displayedPreview =
-            previewUrl ?? (seatMapPath && isValidSeatMapPath(seatMapPath) ? seatMapPath : null)
+            previewUrl ?? (savedPath && isValidSeatMapPath(savedPath) ? savedPath : null)
           return displayedPreview ? (
             <img
               src={displayedPreview}
