@@ -8,7 +8,7 @@ import { Select } from '../../components/Select'
 import { UserIdentity } from '../../components/UserIdentity'
 import { useAuth } from '../../features/auth/useAuth'
 import { STATUS_LABELS } from '../../features/bookings/bookingLabels'
-import { useAllBookings } from '../../features/bookings/useAllBookings'
+import { useAllBookingsUnpaged } from '../../features/bookings/useAllBookings'
 import { ChangeRoleModal, type PendingRoleChange } from '../../features/users/ChangeRoleModal'
 import { filterUsers } from '../../features/users/filterUsers'
 import { ROLE_OPTIONS } from '../../features/users/roleLabels'
@@ -45,7 +45,7 @@ function formatLastLogin(lastLoginAt: string | null): string {
 export default function AdminUsersPage() {
   const { user: currentUser } = useAuth()
   const { data, isPending, isError } = useUsers()
-  const bookingsQuery = useAllBookings({}, 1)
+  const bookingsQuery = useAllBookingsUnpaged()
   const [pendingChange, setPendingChange] = useState<PendingRoleChange | null>(null)
   const [searchTerm, setSearchTerm] = useState('')
   const [category, setCategory] = useState<UserRole | ''>('')
@@ -53,7 +53,7 @@ export default function AdminUsersPage() {
   const users = data ?? []
   const filteredUsers = filterUsers(users, searchTerm, category)
 
-  const enrichedUsers = enrichUsersWithBookings(filteredUsers, bookingsQuery.data?.items ?? [])
+  const enrichedUsers = enrichUsersWithBookings(filteredUsers, bookingsQuery.data ?? [])
   const sortedUsers = sortUsers(enrichedUsers, sortBy)
 
   const columns: Column<EnrichedUser>[] = [

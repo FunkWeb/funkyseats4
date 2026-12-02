@@ -11,6 +11,9 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('../src/features/auth/useAuth', () => ({ useAuth: mocks.useAuth }))
 vi.mock('../src/features/users/useUsers', () => ({ useUsers: mocks.useUsers }))
+vi.mock('../src/features/bookings/useAllBookings', () => ({
+  useAllBookingsUnpaged: () => ({ data: [] }),
+}))
 vi.mock('../src/features/users/ChangeRoleModal', () => ({ ChangeRoleModal: () => null }))
 
 const users: UserDto[] = [

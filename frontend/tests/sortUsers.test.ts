@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { enrichUsersWithBookings, sortUsers } from './sortUsers'
-import type { UserDto } from '../../../../contracts/user'
-import type { AdminBookingDto } from '../../../../contracts/booking'
+import { enrichUsersWithBookings, sortUsers } from '../src/features/users/sortUsers'
+import type { UserDto } from '../../contracts/user'
+import type { AdminBookingDto } from '../../contracts/booking'
 
 const mockUsers: UserDto[] = [
   {

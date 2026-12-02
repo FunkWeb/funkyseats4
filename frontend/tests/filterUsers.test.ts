@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { filterUsers } from './filterUsers'
-import type { UserDto } from '../../../../contracts/user'
+import { filterUsers } from '../src/features/users/filterUsers'
+import type { UserDto } from '../../contracts/user'
 
 const createUser = (id: number, name: string, role: UserDto['role']): UserDto => ({
   id,
