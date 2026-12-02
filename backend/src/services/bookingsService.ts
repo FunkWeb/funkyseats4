@@ -17,6 +17,7 @@ import { ConflictError, ForbiddenError, ValidationError } from '../errors/appErr
 import type { BookingsRepository } from '../repositories/bookingsRepository.js'
 import type { RoomsRepository } from '../repositories/roomsRepository.js'
 import type { SeatsRepository } from '../repositories/seatsRepository.js'
+import type { UsersRepository } from '../repositories/usersRepository.js'
 import {
   toAdminBookingDto,
   toBookingDto,
@@ -45,6 +46,7 @@ export interface BookingsServiceDeps {
   >
   seats: Pick<SeatsRepository, 'findById'>
   rooms: Pick<RoomsRepository, 'findById'>
+  users: Pick<UsersRepository, 'findById'>
   now?: () => OfficeDateTime
 }
 
@@ -67,6 +69,7 @@ export const createBookingsService = ({
   bookings,
   seats,
   rooms,
+  users,
   now = nowInOffice,
 }: BookingsServiceDeps) => {
   const today = () => now().date
@@ -90,6 +93,14 @@ export const createBookingsService = ({
 
       return toBookingDto(await locked.create({ ...request, userId }))
     })
+  }
+
+  const createForUser = async (userId: number, request: NewBooking): Promise<BookingDto> => {
+    const user = await findOrThrow(users.findById(userId), 'User')
+    if (user.role !== 'CANDIDATE') {
+      throw new ValidationError('Bookings can only be created for candidates')
+    }
+    return create(userId, request)
   }
 
   const cancel = async (actor: BookingActor, bookingId: number): Promise<void> => {
@@ -129,7 +140,16 @@ export const createBookingsService = ({
     return bookings.completePastBookings(date, periodsEndedBy(time))
   }
 
-  return { create, cancel, findForUser, findAll, findForRoomOnDate, getStatsForUser, completePast }
+  return {
+    create,
+    createForUser,
+    cancel,
+    findForUser,
+    findAll,
+    findForRoomOnDate,
+    getStatsForUser,
+    completePast,
+  }
 }
 
 export type BookingsService = ReturnType<typeof createBookingsService>

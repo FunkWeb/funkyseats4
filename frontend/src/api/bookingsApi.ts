@@ -37,6 +37,10 @@ export function createBooking(input: NewBooking): Promise<BookingDto> {
   return post<BookingDto>('/bookings', input)
 }
 
+export function createBookingForUser(userId: number, input: NewBooking): Promise<BookingDto> {
+  return post<BookingDto>(`/bookings/for-user/${userId}`, input)
+}
+
 export function cancelBooking(id: number): Promise<void> {
   return post<void>(`/bookings/${id}/cancel`)
 }

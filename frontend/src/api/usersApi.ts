@@ -17,6 +17,11 @@ export async function getAllUsers(): Promise<UserDto[]> {
   return [firstPage, ...remainingPages].flatMap(({ items }) => items)
 }
 
+export async function getCandidates(): Promise<UserDto[]> {
+  const users = await getAllUsers()
+  return users.filter((user) => user.role === 'CANDIDATE')
+}
+
 export function updateUserRole(id: number, input: UpdateUserRoleRequest): Promise<void> {
   return patch<void>(`/users/${id}/role`, input)
 }

@@ -8,7 +8,7 @@ import { parseId, parsePagination } from '../validation/parsers.js'
 export interface BookingsRoutesDeps {
   bookingsService: Pick<
     BookingsService,
-    'create' | 'cancel' | 'findForUser' | 'getStatsForUser' | 'findAll' | 'getStatsForUser'
+    'create' | 'createForUser' | 'cancel' | 'findForUser' | 'getStatsForUser' | 'findAll'
   >
   requireAuth: RequestHandler
 }
@@ -36,6 +36,14 @@ export const createBookingsRoutes = ({ bookingsService, requireAuth }: BookingsR
 
   router.post('/', async (req, res) => {
     const booking = await bookingsService.create(currentUser(req).id, parseNewBooking(req.body))
+    res.status(201).json(booking)
+  })
+
+  router.post('/for-user/:userId', requireRole('ADMIN'), async (req, res) => {
+    const booking = await bookingsService.createForUser(
+      parseId(req.params.userId, 'userId'),
+      parseNewBooking(req.body),
+    )
     res.status(201).json(booking)
   })
 
