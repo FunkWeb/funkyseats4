@@ -79,4 +79,13 @@ describe('sortUsers', () => {
   it('sorts by status', () => {
     expect(sortUsers(enriched, 'status').map((u) => u.name)).toEqual(['Alice', 'Bob'])
   })
+
+  it('puts users without a booking or login last', () => {
+    const carol: UserDto = { ...mockUsers[0], id: 3, name: 'Carol', lastLoginAt: null }
+    const withCarol = enrichUsersWithBookings([carol, ...mockUsers], mockBookings)
+
+    for (const category of ['logged-in', 'seat', 'room', 'status'] as const) {
+      expect(sortUsers(withCarol, category).at(-1)?.name).toBe('Carol')
+    }
+  })
 })
