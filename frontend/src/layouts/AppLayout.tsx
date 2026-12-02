@@ -1,5 +1,6 @@
 import { useState, useId } from 'react'
 import { Outlet, useLocation } from 'react-router'
+import { AppVersion } from '../components/AppVersion'
 import { Button } from '../components/Button'
 import { MobileTopBar } from '../components/MobileTopBar'
 import { Sidebar, type SidebarItem } from '../components/Sidebar'
@@ -61,6 +62,7 @@ export default function AppLayout() {
       >
         Logg ut
       </Button>
+      <AppVersion />
     </div>
   )
 

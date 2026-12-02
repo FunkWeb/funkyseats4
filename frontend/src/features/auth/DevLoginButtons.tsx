@@ -3,6 +3,7 @@ import { USER_ROLES } from '../../../../contracts/user'
 import { devLogin, isDevLoginEnabled } from '../../api/authApi'
 import { authQueryKey } from '../../api/queryClient'
 import { Button } from '../../components/Button'
+import { ROLE_LABELS } from '../users/roleLabels'
 import styles from './DevLoginButtons.module.css'
 
 export function DevLoginButtons() {
@@ -12,7 +13,7 @@ export function DevLoginButtons() {
     queryFn: isDevLoginEnabled,
     staleTime: Infinity,
   })
-  const { mutate, isPending, isError, error } = useMutation({
+  const { mutate, isPending, isError } = useMutation({
     mutationFn: devLogin,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: authQueryKey }),
   })
@@ -31,11 +32,11 @@ export function DevLoginButtons() {
             disabled={isPending}
             onClick={() => mutate(role)}
           >
-            {role}
+            {ROLE_LABELS[role]}
           </Button>
         ))}
       </div>
-      {isError && <p className={styles.error}>{error.message}</p>}
+      {isError && <p className={styles.error}>Kunne ikke logge inn. Prøv igjen.</p>}
     </div>
   )
 }

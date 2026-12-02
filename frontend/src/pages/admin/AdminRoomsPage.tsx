@@ -20,7 +20,7 @@ export default function AdminRoomsPage() {
 
   return (
     <>
-      <PageHeader title="Admin panel" />
+      <PageHeader title="Administrasjon" />
 
       <section className={styles.section} aria-labelledby="rooms-heading">
         <div className={styles.sectionHeader}>

@@ -1,6 +1,6 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import type { UserRole } from '../../../../contracts/user'
-import { getUsers, updateUserRole } from '../../api/usersApi'
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import type { UserDto, UserRole } from '../../../../contracts/user'
+import { getAllUsers, updateUserRole } from '../../api/usersApi'
 
 export const usersQueryKey = ['users'] as const
 
@@ -9,8 +9,16 @@ export interface UpdateUserRoleVariables {
   role: UserRole
 }
 
+const usersQuery = queryOptions({ queryKey: usersQueryKey, queryFn: getAllUsers })
+
+const selectCandidates = (users: UserDto[]) => users.filter((user) => user.role === 'CANDIDATE')
+
 export function useUsers() {
-  return useQuery({ queryKey: usersQueryKey, queryFn: getUsers })
+  return useQuery(usersQuery)
+}
+
+export function useCandidates(enabled = true) {
+  return useQuery({ ...usersQuery, select: selectCandidates, enabled })
 }
 
 export function useUpdateUserRole() {

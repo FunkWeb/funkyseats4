@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Modal } from '../../components/Modal'
 import { Notice } from '../../components/Notice'
+import { getErrorStatus } from '../../utils/errorStatus'
 import type { FeatureDto } from '../../../../contracts/feature'
 import { FeatureForm, type FeatureFormValues } from './FeatureForm'
 import { useCreateFeature } from './useCreateFeature'
@@ -11,13 +12,6 @@ export type FeatureFormMode = { type: 'create' } | { type: 'edit'; feature: Feat
 export interface FeatureFormModalProps {
   mode: FeatureFormMode | null
   onClose: () => void
-}
-
-function getErrorStatus(error: unknown): number | undefined {
-  if (typeof error === 'object' && error !== null && 'status' in error) {
-    return typeof error.status === 'number' ? error.status : undefined
-  }
-  return undefined
 }
 
 function getNorwegianSubmitError(error: unknown): string {
