@@ -1,13 +1,8 @@
-import type { AdminBookingDto, BookingStatus } from '../../../../contracts/booking'
-import type { UserDto, UserRole } from '../../../../contracts/user'
+import { BOOKING_STATUSES, type BookingStatus } from '../../../../contracts/booking'
+import type { UserRole } from '../../../../contracts/user'
+import type { EnrichedUser } from './enrichUsersWithBookings'
 
 export type UserSortCategory = '' | 'logged-in' | 'role' | 'seat' | 'room' | 'status'
-
-export interface EnrichedUser extends UserDto {
-  roomName: string | null
-  seatNumber: string | null
-  bookingStatus: BookingStatus | null
-}
 
 const ROLE_ORDER: Record<UserRole, number> = {
   ADMIN: 0,
@@ -15,44 +10,7 @@ const ROLE_ORDER: Record<UserRole, number> = {
   CANDIDATE: 2,
 }
 
-const STATUS_ORDER: Record<BookingStatus, number> = {
-  ACTIVE: 0,
-  COMPLETE: 1,
-  CANCELLED: 2,
-}
-
-export function enrichUsersWithBookings(
-  users: UserDto[],
-  bookings: AdminBookingDto[],
-): EnrichedUser[] {
-  const bookingByUser = new Map<number, AdminBookingDto>()
-
-  for (const booking of bookings) {
-    const existing = bookingByUser.get(booking.userId)
-    if (!existing) {
-      bookingByUser.set(booking.userId, booking)
-      continue
-    }
-    const isNewActive = booking.status === 'ACTIVE' && existing.status !== 'ACTIVE'
-    const samePriorityNewer =
-      (booking.status === 'ACTIVE') === (existing.status === 'ACTIVE') &&
-      booking.bookingDate > existing.bookingDate
-
-    if (isNewActive || samePriorityNewer) {
-      bookingByUser.set(booking.userId, booking)
-    }
-  }
-
-  return users.map((user) => {
-    const booking = bookingByUser.get(user.id)
-    return {
-      ...user,
-      roomName: booking?.roomName ?? null,
-      seatNumber: booking?.seatNumber ?? null,
-      bookingStatus: booking?.status ?? null,
-    }
-  })
-}
+const statusRank = (status: BookingStatus) => BOOKING_STATUSES.indexOf(status)
 
 type Comparator<T> = (a: T, b: T) => number
 
@@ -88,7 +46,7 @@ const COMPARATORS: Record<Exclude<UserSortCategory, ''>, Comparator<EnrichedUser
   ),
   status: by(
     (user) => user.bookingStatus,
-    nullsLast<BookingStatus>((a, b) => STATUS_ORDER[a] - STATUS_ORDER[b]),
+    nullsLast<BookingStatus>((a, b) => statusRank(a) - statusRank(b)),
   ),
 }
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { enrichUsersWithBookings, sortUsers } from '../src/features/users/sortUsers'
+import { enrichUsersWithBookings } from '../src/features/users/enrichUsersWithBookings'
+import { sortUsers } from '../src/features/users/sortUsers'
 import type { UserDto } from '../../contracts/user'
 import type { AdminBookingDto } from '../../contracts/booking'
 

@@ -14,10 +14,9 @@ import { filterUsers } from '../../features/users/filterUsers'
 import { ROLE_OPTIONS } from '../../features/users/roleLabels'
 import {
   enrichUsersWithBookings,
-  sortUsers,
   type EnrichedUser,
-  type UserSortCategory,
-} from '../../features/users/sortUsers'
+} from '../../features/users/enrichUsersWithBookings'
+import { sortUsers, type UserSortCategory } from '../../features/users/sortUsers'
 import { UserSearchbar } from '../../features/users/UserSearchbar'
 import { useUsers } from '../../features/users/useUsers'
 import styles from './AdminUsersPage.module.css'
