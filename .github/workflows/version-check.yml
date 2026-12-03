@@ -13,6 +13,7 @@ concurrency:
 
 jobs:
   version-bump:
+    if: false
     runs-on: ubuntu-latest
 
     steps:
