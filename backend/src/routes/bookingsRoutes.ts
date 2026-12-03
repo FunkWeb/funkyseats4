@@ -40,7 +40,7 @@ export const createBookingsRoutes = ({ bookingsService, requireAuth }: BookingsR
     res.status(201).json(booking)
   })
 
-  router.post('/for-user/:userId', requireRole('ADMIN'), async (req, res) => {
+  router.post('/for-user/:userId', requireRole(...BOOKING_MANAGER_ROLES), async (req, res) => {
     const booking = await bookingsService.createForUser(
       parseId(req.params.userId, 'userId'),
       parseNewBooking(req.body),
