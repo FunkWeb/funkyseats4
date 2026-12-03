@@ -185,6 +185,7 @@ describe('bookingsRoutes admin bookings', () => {
         timePeriod: 'AFTER_LUNCH',
       }),
     })
+
     assert.equal(response.status, 403)
     assert.deepEqual(createdForUsers, [])
   })
