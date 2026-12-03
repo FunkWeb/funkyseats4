@@ -4,6 +4,7 @@ import { requireRole } from '../auth/requireRole.js'
 import type { BookingsService } from '../services/bookingsService.js'
 import { parseAdminBookingFilters, parseNewBooking } from '../validation/bookingRequests.js'
 import { parseId, parsePagination } from '../validation/parsers.js'
+import { BOOKING_MANAGER_ROLES } from '../../../contracts/user.js'
 
 export interface BookingsRoutesDeps {
   bookingsService: Pick<
@@ -25,7 +26,7 @@ export const createBookingsRoutes = ({ bookingsService, requireAuth }: BookingsR
     res.json(await bookingsService.findForUser(currentUser(req).id, parsePagination(req.query)))
   })
 
-  router.get('/', requireRole('ADMIN'), async (req, res) => {
+  router.get('/', requireRole(...BOOKING_MANAGER_ROLES), async (req, res) => {
     res.json(
       await bookingsService.findAll(
         parseAdminBookingFilters(req.query),

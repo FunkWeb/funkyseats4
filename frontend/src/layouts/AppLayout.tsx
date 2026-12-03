@@ -13,17 +13,14 @@ const userItems: SidebarItem[] = [
   { label: 'Mine reservasjoner', href: '/profile' },
 ]
 
-const adminItem: SidebarItem = {
-  label: 'Administrasjon',
-  items: [
-    { label: 'Rediger rom', href: '/admin/rooms' },
-    { label: 'Rediger plasser i rom', href: '/admin/seats' },
-    { label: 'Rediger funksjoner', href: '/admin/features' },
-    { label: 'Brukerprofiler', href: '/admin/users' },
-    { label: 'Reservasjoner', href: '/admin/bookings' },
-  ],
-}
+const adminOnlyItems = [
+  { label: 'Rediger rom', href: '/admin/rooms' },
+  { label: 'Rediger plasser i rom', href: '/admin/seats' },
+  { label: 'Rediger funksjoner', href: '/admin/features' },
+  { label: 'Brukerprofiler', href: '/admin/users' },
+]
 
+const bookingManagerItems = [{ label: 'Reservasjoner', href: '/admin/bookings' }]
 function getCurrentHref(items: SidebarItem[], pathname: string) {
   return items
     .flatMap((item) => ('items' in item ? item.items : [item]))
@@ -33,7 +30,7 @@ function getCurrentHref(items: SidebarItem[], pathname: string) {
 
 export default function AppLayout() {
   const { pathname } = useLocation()
-  const { user, isAdmin, logout, isLoggingOut } = useAuth()
+  const { user, isAdmin, canManageBookings, logout, isLoggingOut } = useAuth()
   const menuId = useId()
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const [previousPathname, setPreviousPathname] = useState(pathname)
@@ -45,7 +42,16 @@ export default function AppLayout() {
 
   if (!user) return null
 
-  const items = isAdmin ? [...userItems, adminItem] : userItems
+  const adminSubItems = [
+    ...(isAdmin ? adminOnlyItems : []),
+    ...(canManageBookings ? bookingManagerItems : []),
+  ]
+
+  const items: SidebarItem[] =
+    adminSubItems.length > 0
+      ? [...userItems, { label: 'Administrasjon', items: adminSubItems }]
+      : userItems
+
   const footer = (
     <div className={styles.footer}>
       <UserIdentity

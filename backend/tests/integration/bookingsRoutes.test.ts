@@ -101,14 +101,18 @@ describe('bookingsRoutes admin bookings', () => {
     ])
   })
 
-  for (const role of ['CANDIDATE', 'SUPERVISOR'] as const) {
-    it(`rejects ${role} users with 403`, async () => {
-      currentRole = role
-      const response = await fetch(`${baseUrl}/bookings`)
-      assert.equal(response.status, 403)
-      assert.deepEqual(requests, [])
-    })
-  }
+  it('rejects CANDIDATE users with 403', async () => {
+    currentRole = 'CANDIDATE'
+    const response = await fetch(`${baseUrl}/bookings`)
+    assert.equal(response.status, 403)
+    assert.deepEqual(requests, [])
+  })
+
+  it('allows SUPERVISOR users to list bookings', async () => {
+    currentRole = 'SUPERVISOR'
+    const response = await fetch(`${baseUrl}/bookings`)
+    assert.equal(response.status, 200)
+  })
 
   it('rejects unauthenticated requests with 401', async () => {
     loggedIn = false
@@ -181,8 +185,22 @@ describe('bookingsRoutes admin bookings', () => {
         timePeriod: 'AFTER_LUNCH',
       }),
     })
-
     assert.equal(response.status, 403)
     assert.deepEqual(createdForUsers, [])
+  })
+
+  it('allows supervisors to create a booking for a target candidate', async () => {
+    currentRole = 'SUPERVISOR'
+    const response = await fetch(`${baseUrl}/bookings/for-user/42`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        seatId: 6,
+        bookingDate: '2030-01-02',
+        timePeriod: 'AFTER_LUNCH',
+      }),
+    })
+
+    assert.equal(response.status, 201)
   })
 })

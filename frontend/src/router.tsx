@@ -11,6 +11,7 @@ import AdminFeaturesPage from './pages/admin/AdminFeaturesPage'
 import AdminRoomsPage from './pages/admin/AdminRoomsPage'
 import AdminSeatsPage from './pages/admin/AdminSeatsPage'
 import AdminUsersPage from './pages/admin/AdminUsersPage'
+import { BOOKING_MANAGER_ROLES } from '../../contracts/user'
 
 export const router = createBrowserRouter([
   { path: '/login', element: <LoginPage /> },
@@ -26,14 +27,21 @@ export const router = createBrowserRouter([
           { path: 'profile', element: <ProfilePage /> },
           {
             path: 'admin',
-            element: <ProtectedRoute role="ADMIN" />,
             children: [
               { index: true, element: <Navigate to="rooms" replace /> },
-              { path: 'rooms', element: <AdminRoomsPage /> },
-              { path: 'seats', element: <AdminSeatsPage /> },
-              { path: 'features', element: <AdminFeaturesPage /> },
-              { path: 'users', element: <AdminUsersPage /> },
-              { path: 'bookings', element: <AdminBookingsPage /> },
+              {
+                element: <ProtectedRoute roles={['ADMIN']} />,
+                children: [
+                  { path: 'rooms', element: <AdminRoomsPage /> },
+                  { path: 'seats', element: <AdminSeatsPage /> },
+                  { path: 'features', element: <AdminFeaturesPage /> },
+                  { path: 'users', element: <AdminUsersPage /> },
+                ],
+              },
+              {
+                element: <ProtectedRoute roles={BOOKING_MANAGER_ROLES} />,
+                children: [{ path: 'bookings', element: <AdminBookingsPage /> }],
+              },
             ],
           },
         ],
