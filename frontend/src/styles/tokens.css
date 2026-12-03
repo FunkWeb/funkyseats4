@@ -15,6 +15,7 @@
   --yellow-100: #fef0d6;
   --yellow-500: #fab63a;
   --yellow-600: #e39b17;
+  --yellow-900: #3a2e12;
 
   --indigo-100: #e7e5f0;
   --indigo-200: #c9c5e6;
@@ -48,7 +49,7 @@
   --color-text: light-dark(var(--gray-900), var(--gray-50));
   --color-text-muted: light-dark(var(--gray-600), var(--gray-400));
   --color-text-on-primary: var(--indigo-700);
-  --color-text-on-secondary: var(--gray-0);
+  --color-text-on-secondary: light-dark(var(--gray-0), var(--gray-900));
   --color-text-on-success: var(--gray-0);
   --color-text-on-danger: var(--gray-0);
   --color-focus-ring: var(--color-secondary);

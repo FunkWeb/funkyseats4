@@ -1,0 +1,8 @@
+.modal {
+  width: min(100% - var(--space-8), 38rem);
+}
+
+.form {
+  display: grid;
+  gap: var(--space-4);
+}

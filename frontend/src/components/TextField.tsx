@@ -1,4 +1,5 @@
-import { useId, type InputHTMLAttributes } from 'react'
+import { type InputHTMLAttributes } from 'react'
+import { useFieldIds } from '../hooks/useFieldIds'
 import styles from './TextField.module.css'
 
 export interface TextFieldProps extends Omit<
@@ -11,11 +12,7 @@ export interface TextFieldProps extends Omit<
 }
 
 export function TextField({ label, error, helperText, ...inputProps }: TextFieldProps) {
-  const id = useId()
-  const helperId = `${id}-helper`
-  const errorId = `${id}-error`
-  const describedBy =
-    [helperText && helperId, error && errorId].filter(Boolean).join(' ') || undefined
+  const { id, helperId, errorId, describedBy } = useFieldIds(helperText, error)
 
   return (
     <div className={styles.field}>

@@ -1,14 +1,12 @@
 name: CI
 
 on:
-  push:
-    branches: [dev]
-    paths-ignore: &docs
-      - '**.md'
-      - '.github/ISSUE_TEMPLATE/**'
   pull_request:
     branches: [main, dev]
-    paths-ignore: *docs
+    paths-ignore:
+      - '**.md'
+      - '.github/ISSUE_TEMPLATE/**'
+  workflow_call:
 
 permissions:
   contents: read

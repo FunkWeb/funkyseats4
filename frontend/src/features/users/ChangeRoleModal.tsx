@@ -2,7 +2,7 @@ import type { UserDto, UserRole } from '../../../../contracts/user'
 import { Button } from '../../components/Button'
 import { Modal } from '../../components/Modal'
 import { Notice } from '../../components/Notice'
-import { errorMessage } from '../../utils/errorMessage'
+import { getErrorStatus } from '../../utils/errorStatus'
 import { ROLE_LABELS } from './roleLabels'
 import { useUpdateUserRole } from './useUsers'
 
@@ -14,6 +14,18 @@ export interface PendingRoleChange {
 export interface ChangeRoleModalProps {
   change: PendingRoleChange | null
   onClose: () => void
+}
+
+function getNorwegianRoleError(error: unknown): string {
+  const status = getErrorStatus(error)
+
+  if (status === 401) return 'Økten er utløpt. Logg inn på nytt.'
+  if (status === 403) return 'Du har ikke tilgang til å endre brukerroller.'
+  if (status === 404) return 'Brukeren finnes ikke lenger. Oppdater siden og prøv igjen.'
+  if (status === 400) return 'Ugyldig rolle. Oppdater siden og prøv igjen.'
+  if (status === 429) return 'For mange forespørsler. Prøv igjen senere.'
+
+  return 'Kunne ikke oppdatere brukerrollen. Prøv igjen.'
 }
 
 export function ChangeRoleModal({ change, onClose }: ChangeRoleModalProps) {
@@ -56,10 +68,7 @@ export function ChangeRoleModal({ change, onClose }: ChangeRoleModalProps) {
         <Notice
           variant="danger"
           title="Kunne ikke endre rolle"
-          description={errorMessage(
-            updateRoleMutation.error,
-            'Kunne ikke oppdatere brukerrollen. Prøv igjen.',
-          )}
+          description={getNorwegianRoleError(updateRoleMutation.error)}
         />
       )}
     </Modal>

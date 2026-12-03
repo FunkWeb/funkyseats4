@@ -1,5 +1,7 @@
 import {
   periodsOverlap,
+  TIME_PERIOD_END_TIMES,
+  TIME_PERIODS,
   type AdminBookingDto,
   type BookingDto,
   type BookingStatsDto,
@@ -15,13 +17,20 @@ import { ConflictError, ForbiddenError, ValidationError } from '../errors/appErr
 import type { BookingsRepository } from '../repositories/bookingsRepository.js'
 import type { RoomsRepository } from '../repositories/roomsRepository.js'
 import type { SeatsRepository } from '../repositories/seatsRepository.js'
+import type { UsersRepository } from '../repositories/usersRepository.js'
 import {
   toAdminBookingDto,
   toBookingDto,
   toMyBookingDto,
   toRoomBookingDto,
 } from './bookingMappers.js'
-import { addDays, findOrThrow, todayInOffice, toPaginatedResponse } from './common.js'
+import {
+  addDays,
+  findOrThrow,
+  nowInOffice,
+  toPaginatedResponse,
+  type OfficeDateTime,
+} from './common.js'
 
 export interface BookingsServiceDeps {
   bookings: Pick<
@@ -33,13 +42,18 @@ export interface BookingsServiceDeps {
     | 'updateStatus'
     | 'withSeatAndUserLock'
     | 'getStatsByUserId'
+    | 'completePastBookings'
   >
   seats: Pick<SeatsRepository, 'findById'>
   rooms: Pick<RoomsRepository, 'findById'>
-  today?: () => string
+  users: Pick<UsersRepository, 'findById'>
+  now?: () => OfficeDateTime
 }
 
 const isActive = (booking: BookingDto) => booking.status === 'ACTIVE'
+
+const periodsEndedBy = (time: string) =>
+  TIME_PERIODS.filter((period) => TIME_PERIOD_END_TIMES[period] <= time)
 
 const hasActiveOverlap = (existing: BookingDto[], requested: TimePeriod) =>
   existing.some((booking) => isActive(booking) && periodsOverlap(booking.timePeriod, requested))
@@ -55,8 +69,10 @@ export const createBookingsService = ({
   bookings,
   seats,
   rooms,
-  today = todayInOffice,
+  users,
+  now = nowInOffice,
 }: BookingsServiceDeps) => {
+  const today = () => now().date
   const findRoom = (roomId: number) => findOrThrow(rooms.findById(roomId), 'Room')
 
   const create = async (userId: number, request: NewBooking): Promise<BookingDto> => {
@@ -77,6 +93,14 @@ export const createBookingsService = ({
 
       return toBookingDto(await locked.create({ ...request, userId }))
     })
+  }
+
+  const createForUser = async (userId: number, request: NewBooking): Promise<BookingDto> => {
+    const user = await findOrThrow(users.findById(userId), 'User')
+    if (user.role !== 'CANDIDATE') {
+      throw new ValidationError('Bookings can only be created for candidates')
+    }
+    return create(userId, request)
   }
 
   const cancel = async (actor: BookingActor, bookingId: number): Promise<void> => {
@@ -111,7 +135,21 @@ export const createBookingsService = ({
   const getStatsForUser = (userId: number): Promise<BookingStatsDto> =>
     bookings.getStatsByUserId(userId, today())
 
-  return { create, cancel, findForUser, findAll, findForRoomOnDate, getStatsForUser }
+  const completePast = (): Promise<number> => {
+    const { date, time } = now()
+    return bookings.completePastBookings(date, periodsEndedBy(time))
+  }
+
+  return {
+    create,
+    createForUser,
+    cancel,
+    findForUser,
+    findAll,
+    findForRoomOnDate,
+    getStatsForUser,
+    completePast,
+  }
 }
 
 export type BookingsService = ReturnType<typeof createBookingsService>

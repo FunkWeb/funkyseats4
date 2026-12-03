@@ -2,12 +2,23 @@ import type { RoomDto } from '../../../../contracts/room'
 import { Button } from '../../components/Button'
 import { Modal } from '../../components/Modal'
 import { Notice } from '../../components/Notice'
-import { errorMessage } from '../../utils/errorMessage'
+import { getErrorStatus } from '../../utils/errorStatus'
 import { useDeleteRoom } from './useRooms'
 
 export interface DeleteRoomModalProps {
   room: RoomDto | null
   onClose: () => void
+}
+
+function getNorwegianDeleteError(error: unknown): string {
+  const status = getErrorStatus(error)
+
+  if (status === 401) return 'Økten er utløpt. Logg inn på nytt.'
+  if (status === 403) return 'Du har ikke tilgang til å slette rom.'
+  if (status === 404) return 'Rommet finnes ikke lenger. Oppdater siden og prøv igjen.'
+  if (status === 429) return 'For mange forespørsler. Prøv igjen senere.'
+
+  return 'Kunne ikke slette rommet. Prøv igjen.'
 }
 
 export function DeleteRoomModal({ room, onClose }: DeleteRoomModalProps) {
@@ -45,7 +56,7 @@ export function DeleteRoomModal({ room, onClose }: DeleteRoomModalProps) {
         <Notice
           variant="danger"
           title="Det oppstod en feil"
-          description={errorMessage(deleteMutation.error, 'Kunne ikke slette rommet. Prøv igjen.')}
+          description={getNorwegianDeleteError(deleteMutation.error)}
         />
       )}
     </Modal>
