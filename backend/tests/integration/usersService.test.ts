@@ -56,6 +56,21 @@ describe('usersService', () => {
     assert.ok(users.every((user) => !('googleId' in user)))
   })
 
+  it('findCandidates returns only candidates as DTOs', async () => {
+    const bob = await fixtures.storeUser('bob')
+    await fixtures.storeUser('carol')
+    await service.updateRole(bob, { role: 'SUPERVISOR' })
+
+    const { items: candidates, total } = await service.findCandidates({ page: 1, pageSize: 20 })
+
+    assert.deepEqual(
+      candidates.map(({ name }) => name),
+      ['alice', 'carol'],
+    )
+    assert.equal(total, 2)
+    assert.ok(candidates.every((user) => !('googleId' in user)))
+  })
+
   it('updateRole changes the role', async () => {
     await service.updateRole(alice, { role: 'ADMIN' })
     assert.equal((await service.findById(alice)).role, 'ADMIN')
