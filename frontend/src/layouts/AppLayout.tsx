@@ -13,6 +13,8 @@ const userItems: SidebarItem[] = [
   { label: 'Mine reservasjoner', href: '/profile' },
 ]
 
+const supervisorItem: SidebarItem = { label: 'Veileder', href: '/supervisor' }
+
 const adminItem: SidebarItem = {
   label: 'Administrasjon',
   items: [
@@ -33,7 +35,7 @@ function getCurrentHref(items: SidebarItem[], pathname: string) {
 
 export default function AppLayout() {
   const { pathname } = useLocation()
-  const { user, isAdmin, logout, isLoggingOut } = useAuth()
+  const { user, isAdmin, isSupervisor, logout, isLoggingOut } = useAuth()
   const menuId = useId()
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const [previousPathname, setPreviousPathname] = useState(pathname)
@@ -45,7 +47,11 @@ export default function AppLayout() {
 
   if (!user) return null
 
-  const items = isAdmin ? [...userItems, adminItem] : userItems
+  const items = [
+    ...userItems,
+    ...(isSupervisor ? [supervisorItem] : []),
+    ...(isAdmin ? [adminItem] : []),
+  ]
   const footer = (
     <div className={styles.footer}>
       <UserIdentity
