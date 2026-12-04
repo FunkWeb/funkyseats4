@@ -7,7 +7,7 @@
 }
 
 .segment {
-  block-size: 24px;
+  min-block-size: 24px;
   min-inline-size: 0;
   padding: 0 var(--space-1);
   border: 0;
@@ -21,6 +21,22 @@
   cursor: pointer;
   transition-property: background-color, box-shadow, color;
   transition-duration: var(--duration-fast);
+}
+
+.disabled {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  white-space: normal;
+  cursor: not-allowed;
+}
+
+.reason {
+  color: var(--color-text-muted);
+  font-size: 9px;
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-normal);
 }
 
 .selected {

@@ -1,5 +1,10 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
-import { periodsOverlap, TIME_PERIODS, type TimePeriod } from '../../../../contracts/booking'
+import {
+  hasPeriodEnded,
+  periodsOverlap,
+  TIME_PERIODS,
+  type TimePeriod,
+} from '../../../../contracts/booking'
 import type { UserDto } from '../../../../contracts/user'
 import { Button } from '../../components/Button'
 import { Modal } from '../../components/Modal'
@@ -14,7 +19,7 @@ import { useRooms } from '../rooms/useRooms'
 import { filterUsers } from '../users/filterUsers'
 import { UserSearchbar } from '../users/UserSearchbar'
 import { useCandidates } from '../users/useUsers'
-import { getLastBookableDate, getTodayIsoDate } from '../../utils/isoDate'
+import { getLastBookableDate, getOfficeDateTime, getTodayIsoDate } from '../../utils/isoDate'
 import styles from './AdminBookingModal.module.css'
 
 export interface AdminBookingModalProps {
@@ -31,6 +36,7 @@ export function AdminBookingModal({
   onSuccess,
 }: AdminBookingModalProps) {
   const today = getTodayIsoDate()
+  const officeNow = getOfficeDateTime()
   const [candidateId, setCandidateId] = useState(selectedCandidateId ?? '')
   const [candidateSearch, setCandidateSearch] = useState('')
   const [roomId, setRoomId] = useState('')
@@ -58,33 +64,36 @@ export function AdminBookingModal({
   }, [open, selectedCandidateId, resetBooking])
 
   const selectedSeatId = seatId ? Number(seatId) : undefined
+  const isPeriodEnded = (period: TimePeriod) => hasPeriodEnded(date, officeNow, period)
+  const bookablePeriods = useMemo(
+    () => TIME_PERIODS.filter((period) => !hasPeriodEnded(date, officeNow, period)),
+    [date, officeNow.date, officeNow.time],
+  )
+  const selectedTimePeriod = timePeriod !== null && !isPeriodEnded(timePeriod) ? timePeriod : null
   const availablePeriods = useMemo(() => {
     if (selectedSeatId === undefined) return []
     const activeBookings = roomBookings.data ?? []
-    return TIME_PERIODS.filter(
+    return bookablePeriods.filter(
       (period) =>
         !activeBookings.some(
           (booking) =>
             booking.seatId === selectedSeatId && periodsOverlap(booking.timePeriod, period),
         ),
     )
-  }, [roomBookings.data, selectedSeatId])
+  }, [bookablePeriods, roomBookings.data, selectedSeatId])
 
-  const availableSeats = useMemo(
-    () =>
-      (seats.data ?? []).filter((seat) => {
-        const seatBookings = (roomBookings.data ?? []).filter(
-          (booking) => booking.seatId === seat.id,
-        )
-        return timePeriod
-          ? !seatBookings.some((booking) => periodsOverlap(booking.timePeriod, timePeriod))
-          : TIME_PERIODS.some(
-              (period) =>
-                !seatBookings.some((booking) => periodsOverlap(booking.timePeriod, period)),
-            )
-      }),
-    [roomBookings.data, seats.data, timePeriod],
-  )
+  const availableSeats = useMemo(() => {
+    const activeBookings = roomBookings.data ?? []
+
+    return (seats.data ?? []).filter((seat) => {
+      const seatBookings = activeBookings.filter((booking) => booking.seatId === seat.id)
+      return selectedTimePeriod
+        ? !seatBookings.some((booking) => periodsOverlap(booking.timePeriod, selectedTimePeriod))
+        : bookablePeriods.some(
+            (period) => !seatBookings.some((booking) => periodsOverlap(booking.timePeriod, period)),
+          )
+    })
+  }, [bookablePeriods, roomBookings.data, seats.data, selectedTimePeriod])
 
   const selectedCandidate = candidates.data?.find((item) => String(item.id) === candidateId)
 
@@ -104,7 +113,13 @@ export function AdminBookingModal({
   const selectedRoom = rooms.data?.find((room) => String(room.id) === roomId)
   const isPending = candidates.isPending || rooms.isPending || createBooking.isPending
   const canSubmit =
-    Boolean(candidateId && selectedRoomId && selectedSeatId && timePeriod) &&
+    Boolean(
+      candidateId &&
+      selectedRoomId &&
+      selectedSeatId &&
+      timePeriod &&
+      availablePeriods.includes(timePeriod),
+    ) &&
     !isPending &&
     !seats.isError &&
     !roomBookings.isError
@@ -242,8 +257,15 @@ export function AdminBookingModal({
         />
 
         <TimeSlotPicker
-          value={timePeriod}
+          value={
+            selectedTimePeriod && availablePeriods.includes(selectedTimePeriod)
+              ? selectedTimePeriod
+              : null
+          }
           availablePeriods={availablePeriods}
+          unavailableReason={(period) =>
+            isPeriodEnded(period) ? 'Tidsrommet er passert' : undefined
+          }
           disabled={!selectedSeatId || roomBookings.isPending || roomBookings.isError}
           onChange={setTimePeriod}
         />
