@@ -12,6 +12,7 @@ export interface UseAuthResult {
   isPending: boolean
   isError: boolean
   isAdmin: boolean
+  isSupervisor: boolean
   logout: () => void
   isLoggingOut: boolean
 }
@@ -42,6 +43,7 @@ export function useAuth(): UseAuthResult {
     isPending,
     isError,
     isAdmin: user?.role === 'ADMIN',
+    isSupervisor: user?.role === 'SUPERVISOR',
     logout: () => logout(),
     isLoggingOut,
   }

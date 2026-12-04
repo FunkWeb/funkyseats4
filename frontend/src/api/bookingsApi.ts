@@ -19,6 +19,17 @@ export function getMyBookings(page: number): Promise<PaginatedResponse<MyBooking
   return get<PaginatedResponse<MyBookingDto>>(`/bookings/me?page=${page}`)
 }
 
+export function getCandidateBookingStats(userId: number): Promise<BookingStatsDto> {
+  return get<BookingStatsDto>(`/bookings/users/${userId}/stats`)
+}
+
+export function getCandidateBookings(
+  userId: number,
+  page: number,
+): Promise<PaginatedResponse<MyBookingDto>> {
+  return get<PaginatedResponse<MyBookingDto>>(`/bookings/users/${userId}?page=${page}`)
+}
+
 export function getAllBookings(
   filters: BookingFilters,
   page: number,

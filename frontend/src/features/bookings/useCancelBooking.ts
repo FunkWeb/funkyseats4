@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { cancelBooking } from '../../api/bookingsApi'
 import { allBookingsBaseQueryKey } from './useAllBookings'
+import { candidateBookingsBaseQueryKey } from './useCandidateBookings'
 import { myBookingsBaseQueryKey } from './useMyBookings'
 import { isRoomBookingsQuery } from './useRoomBookings'
 
@@ -25,6 +26,9 @@ export function useCancelBooking() {
         }),
         queryClient.invalidateQueries({
           queryKey: allBookingsBaseQueryKey,
+        }),
+        queryClient.invalidateQueries({
+          queryKey: candidateBookingsBaseQueryKey,
         }),
       ]),
   })

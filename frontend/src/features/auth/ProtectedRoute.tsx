@@ -5,10 +5,10 @@ import { Spinner } from '../../components/Spinner'
 import { useAuth } from './useAuth'
 
 interface ProtectedRouteProps {
-  role?: UserRole
+  roles?: readonly UserRole[]
 }
 
-export default function ProtectedRoute({ role }: ProtectedRouteProps) {
+export default function ProtectedRoute({ roles }: ProtectedRouteProps) {
   const { user, isPending, isError } = useAuth()
 
   if (isPending) {
@@ -29,7 +29,7 @@ export default function ProtectedRoute({ role }: ProtectedRouteProps) {
     return <Navigate to="/login" replace />
   }
 
-  if (role && user.role !== role) {
+  if (roles && !roles.includes(user.role)) {
     return <Navigate to="/rooms" replace />
   }
 
