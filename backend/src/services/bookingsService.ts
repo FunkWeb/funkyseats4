@@ -12,7 +12,7 @@ import {
   type TimePeriod,
 } from '../../../contracts/booking.js'
 import type { PaginatedResponse, Pagination } from '../../../contracts/pagination.js'
-import { BOOKING_MANAGER_ROLES, type BookingActor, type UserRole } from '../../../contracts/user.js'
+import { isBookingManager, type BookingActor } from '../../../contracts/user.js'
 import { ConflictError, ForbiddenError, ValidationError } from '../errors/appErrors.js'
 import type { BookingsRepository } from '../repositories/bookingsRepository.js'
 import type { RoomsRepository } from '../repositories/roomsRepository.js'
@@ -106,10 +106,7 @@ export const createBookingsService = ({
   const cancel = async (actor: BookingActor, bookingId: number): Promise<void> => {
     const booking = await findOrThrow(bookings.findById(bookingId), 'Booking')
 
-    if (
-      !(BOOKING_MANAGER_ROLES as readonly UserRole[]).includes(actor.role) &&
-      booking.userId !== actor.id
-    ) {
+    if (!isBookingManager(actor.role) && booking.userId !== actor.id) {
       throw new ForbiddenError('You can only cancel your own bookings')
     }
 

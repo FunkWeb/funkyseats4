@@ -78,6 +78,7 @@ describe('bookingsService', () => {
 
   const candidate = (id: number): BookingActor => ({ id, role: 'CANDIDATE' })
   const admin = (id: number): BookingActor => ({ id, role: 'ADMIN' })
+  const supervisor = (id: number): BookingActor => ({ id, role: 'SUPERVISOR' })
 
   const assertBookingRejected = async (
     userId: number,
@@ -268,6 +269,13 @@ describe('bookingsService', () => {
   it("cancel lets an admin cancel another user's active booking", async () => {
     const booking = await book(alice)
     await service.cancel(admin(bob), booking.id)
+
+    assert.deepEqual(await statusesOf(alice), ['CANCELLED'])
+  })
+
+  it("cancel lets a supervisor cancel another user's active booking", async () => {
+    const booking = await book(alice)
+    await service.cancel(supervisor(bob), booking.id)
 
     assert.deepEqual(await statusesOf(alice), ['CANCELLED'])
   })
