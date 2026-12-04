@@ -38,6 +38,10 @@ describe('paginated routes', () => {
     getStatsForUser: async () => {
       throw new Error('not used')
     },
+    findForCandidate: async (_userId, pagination) => respond(pagination),
+    getStatsForCandidate: async () => {
+      throw new Error('not used')
+    },
     findAll: async (_filters, pagination) => respond(pagination),
   }
   const requireAuth: RequestHandler = (req, _res, next) => {
@@ -78,7 +82,7 @@ describe('paginated routes', () => {
     requested.length = 0
   })
 
-  for (const path of ['/users', '/users/candidates', '/bookings/me']) {
+  for (const path of ['/users', '/users/candidates', '/bookings/me', '/bookings/users/42']) {
     describe(`GET ${path}`, () => {
       it('defaults to page 1 with 20 items per page', async () => {
         const response = await fetch(`${baseUrl}${path}`)

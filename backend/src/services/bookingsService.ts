@@ -13,7 +13,12 @@ import {
 } from '../../../contracts/booking.js'
 import type { PaginatedResponse, Pagination } from '../../../contracts/pagination.js'
 import { isBookingManager, type BookingActor } from '../../../contracts/user.js'
-import { ConflictError, ForbiddenError, ValidationError } from '../errors/appErrors.js'
+import {
+  ConflictError,
+  ForbiddenError,
+  NotFoundError,
+  ValidationError,
+} from '../errors/appErrors.js'
 import type { BookingsRepository } from '../repositories/bookingsRepository.js'
 import type { RoomsRepository } from '../repositories/roomsRepository.js'
 import type { SeatsRepository } from '../repositories/seatsRepository.js'
@@ -135,6 +140,24 @@ export const createBookingsService = ({
   const getStatsForUser = (userId: number): Promise<BookingStatsDto> =>
     bookings.getStatsByUserId(userId, today())
 
+  const ensureCandidate = async (userId: number): Promise<void> => {
+    const user = await users.findById(userId)
+    if (user?.role !== 'CANDIDATE') throw new NotFoundError('Candidate')
+  }
+
+  const findForCandidate = async (
+    userId: number,
+    pagination: Pagination,
+  ): Promise<PaginatedResponse<MyBookingDto>> => {
+    await ensureCandidate(userId)
+    return findForUser(userId, pagination)
+  }
+
+  const getStatsForCandidate = async (userId: number): Promise<BookingStatsDto> => {
+    await ensureCandidate(userId)
+    return getStatsForUser(userId)
+  }
+
   const completePast = (): Promise<number> => {
     const { date, time } = now()
     return bookings.completePastBookings(date, periodsEndedBy(time))
@@ -148,6 +171,8 @@ export const createBookingsService = ({
     findAll,
     findForRoomOnDate,
     getStatsForUser,
+    findForCandidate,
+    getStatsForCandidate,
     completePast,
   }
 }

@@ -9,7 +9,14 @@ import { BOOKING_MANAGER_ROLES } from '../../../contracts/user.js'
 export interface BookingsRoutesDeps {
   bookingsService: Pick<
     BookingsService,
-    'create' | 'createForUser' | 'cancel' | 'findForUser' | 'getStatsForUser' | 'findAll'
+    | 'create'
+    | 'createForUser'
+    | 'cancel'
+    | 'findForUser'
+    | 'getStatsForUser'
+    | 'findForCandidate'
+    | 'getStatsForCandidate'
+    | 'findAll'
   >
   requireAuth: RequestHandler
 }
@@ -24,6 +31,19 @@ export const createBookingsRoutes = ({ bookingsService, requireAuth }: BookingsR
 
   router.get('/me', async (req, res) => {
     res.json(await bookingsService.findForUser(currentUser(req).id, parsePagination(req.query)))
+  })
+
+  router.get('/users/:userId/stats', requireRole(...BOOKING_MANAGER_ROLES), async (req, res) => {
+    res.json(await bookingsService.getStatsForCandidate(parseId(req.params.userId, 'userId')))
+  })
+
+  router.get('/users/:userId', requireRole(...BOOKING_MANAGER_ROLES), async (req, res) => {
+    res.json(
+      await bookingsService.findForCandidate(
+        parseId(req.params.userId, 'userId'),
+        parsePagination(req.query),
+      ),
+    )
   })
 
   router.get('/', requireRole(...BOOKING_MANAGER_ROLES), async (req, res) => {

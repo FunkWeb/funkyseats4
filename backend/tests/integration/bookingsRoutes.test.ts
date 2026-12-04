@@ -4,7 +4,7 @@ import type { Server } from 'node:http'
 import express, { type RequestHandler } from 'express'
 import type { BookingFilters } from '../../../contracts/booking.js'
 import type { Pagination } from '../../../contracts/pagination.js'
-import { UnauthorizedError } from '../../src/errors/appErrors.js'
+import { NotFoundError, UnauthorizedError } from '../../src/errors/appErrors.js'
 import { errorHandler } from '../../src/errors/errorHandler.js'
 import { createBookingsRoutes, type BookingsRoutesDeps } from '../../src/routes/bookingsRoutes.js'
 
@@ -15,6 +15,8 @@ describe('bookingsRoutes admin bookings', () => {
   let currentRole: 'ADMIN' | 'CANDIDATE' | 'SUPERVISOR' = 'ADMIN'
   const requests: { filters: BookingFilters; pagination: Pagination }[] = []
   const cancellations: { actorId: number; role: string; bookingId: number }[] = []
+  const candidateRequests: { method: string; userId: number; pagination?: Pagination }[] = []
+  const NON_CANDIDATE_ID = 404
   const createdForUsers: {
     userId: number
     booking: { seatId: number; bookingDate: string; timePeriod: string }
@@ -36,6 +38,25 @@ describe('bookingsRoutes admin bookings', () => {
     },
     getStatsForUser: async () => {
       throw new Error('not used')
+    },
+    findForCandidate: async (userId, pagination) => {
+      if (userId === NON_CANDIDATE_ID) throw new NotFoundError('Candidate')
+      candidateRequests.push({ method: 'findForCandidate', userId, pagination })
+      return { ...pagination, total: 0, items: [] }
+    },
+    getStatsForCandidate: async (userId) => {
+      if (userId === NON_CANDIDATE_ID) throw new NotFoundError('Candidate')
+      candidateRequests.push({ method: 'getStatsForCandidate', userId })
+      return {
+        upcoming: 0,
+        completed: 0,
+        cancelled: 0,
+        thisMonth: 0,
+        favouriteRoom: null,
+        favouriteSeat: null,
+        byPeriod: { BEFORE_LUNCH: 0, AFTER_LUNCH: 0, ALL_DAY: 0 },
+        perMonth: [],
+      }
     },
     findAll: async (filters, pagination) => {
       requests.push({ filters, pagination })
@@ -77,6 +98,7 @@ describe('bookingsRoutes admin bookings', () => {
     currentRole = 'ADMIN'
     requests.length = 0
     cancellations.length = 0
+    candidateRequests.length = 0
     createdForUsers.length = 0
   })
 
@@ -204,4 +226,47 @@ describe('bookingsRoutes admin bookings', () => {
 
     assert.equal(response.status, 201)
   })
+
+  for (const role of ['ADMIN', 'SUPERVISOR'] as const) {
+    it(`lets ${role} users view a candidate's bookings and stats`, async () => {
+      currentRole = role
+
+      const bookingsResponse = await fetch(`${baseUrl}/bookings/users/42?page=2&pageSize=10`)
+      const statsResponse = await fetch(`${baseUrl}/bookings/users/42/stats`)
+
+      assert.equal(bookingsResponse.status, 200)
+      assert.equal(statsResponse.status, 200)
+      assert.deepEqual(candidateRequests, [
+        { method: 'findForCandidate', userId: 42, pagination: { page: 2, pageSize: 10 } },
+        { method: 'getStatsForCandidate', userId: 42 },
+      ])
+    })
+  }
+
+  for (const path of ['/bookings/users/42', '/bookings/users/42/stats']) {
+    it(`rejects CANDIDATE users from GET ${path} with 403`, async () => {
+      currentRole = 'CANDIDATE'
+      const response = await fetch(`${baseUrl}${path}`)
+      assert.equal(response.status, 403)
+      assert.deepEqual(candidateRequests, [])
+    })
+  }
+
+  for (const path of ['/bookings/users/abc', '/bookings/users/0/stats']) {
+    it(`rejects an invalid user id in GET ${path} with 400`, async () => {
+      const response = await fetch(`${baseUrl}${path}`)
+      assert.equal(response.status, 400)
+      assert.deepEqual(candidateRequests, [])
+    })
+  }
+
+  for (const path of [
+    `/bookings/users/${NON_CANDIDATE_ID}`,
+    `/bookings/users/${NON_CANDIDATE_ID}/stats`,
+  ]) {
+    it(`returns 404 from GET ${path} when the user is not a candidate`, async () => {
+      const response = await fetch(`${baseUrl}${path}`)
+      assert.equal(response.status, 404)
+    })
+  }
 })

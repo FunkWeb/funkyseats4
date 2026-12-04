@@ -346,6 +346,41 @@ describe('bookingsService', () => {
     })
   })
 
+  it('findForCandidate returns the same bookings as findForUser for a candidate', async () => {
+    await book(alice)
+    await book(bob, { seatId: seatB, timePeriod: 'AFTER_LUNCH' })
+    const pagination = { page: 1, pageSize: 20 }
+
+    assert.deepEqual(
+      await service.findForCandidate(alice, pagination),
+      await service.findForUser(alice, pagination),
+    )
+  })
+
+  it('getStatsForCandidate returns the same statistics as getStatsForUser for a candidate', async () => {
+    await book(alice)
+
+    assert.deepEqual(
+      await service.getStatsForCandidate(alice),
+      await service.getStatsForUser(alice),
+    )
+  })
+
+  it('findForCandidate and getStatsForCandidate reject a non-candidate user', async () => {
+    await createUsersRepository(db()).updateRole(bob, 'SUPERVISOR')
+
+    await assert.rejects(service.findForCandidate(bob, { page: 1, pageSize: 20 }), NotFoundError)
+    await assert.rejects(service.getStatsForCandidate(bob), NotFoundError)
+  })
+
+  it('findForCandidate and getStatsForCandidate reject an unknown user', async () => {
+    await assert.rejects(
+      service.findForCandidate(UNKNOWN_ID, { page: 1, pageSize: 20 }),
+      NotFoundError,
+    )
+    await assert.rejects(service.getStatsForCandidate(UNKNOWN_ID), NotFoundError)
+  })
+
   it('getStatsForUser returns booking statistics for the requested user', async () => {
     await book(alice)
     await book(bob, { seatId: seatB, timePeriod: 'AFTER_LUNCH' })
