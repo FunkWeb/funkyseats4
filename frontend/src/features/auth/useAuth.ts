@@ -1,5 +1,5 @@
 import { hashKey, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { BOOKING_MANAGER_ROLES, type UserDto, type UserRole } from '../../../../contracts/user'
+import type { UserDto } from '../../../../contracts/user'
 import { getMe, logout as logoutRequest } from '../../api/authApi'
 import { authQueryKey } from '../../api/queryClient'
 
@@ -12,7 +12,7 @@ export interface UseAuthResult {
   isPending: boolean
   isError: boolean
   isAdmin: boolean
-  canManageBookings: boolean
+  isSupervisor: boolean
   logout: () => void
   isLoggingOut: boolean
 }
@@ -43,9 +43,7 @@ export function useAuth(): UseAuthResult {
     isPending,
     isError,
     isAdmin: user?.role === 'ADMIN',
-    canManageBookings: Boolean(
-      user && (BOOKING_MANAGER_ROLES as readonly UserRole[]).includes(user.role),
-    ),
+    isSupervisor: user?.role === 'SUPERVISOR',
     logout: () => logout(),
     isLoggingOut,
   }
