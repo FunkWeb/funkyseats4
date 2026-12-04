@@ -46,6 +46,20 @@ services:
       - backend
     restart: unless-stopped
 
+  caddy:
+    image: caddy:2
+    command: caddy reverse-proxy --from ${DOMAIN:?DOMAIN is required} --to frontend:8080
+    ports:
+      - '80:80'
+      - '443:443'
+      - '443:443/udp'
+    volumes:
+      - caddy-data:/data
+    depends_on:
+      - frontend
+    restart: unless-stopped
+
 volumes:
   db-data:
   uploads-data:
+  caddy-data:
