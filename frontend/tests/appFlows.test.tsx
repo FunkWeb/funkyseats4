@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import type { ReactNode } from 'react'
 import type { RoomDto } from '../../contracts/room'
@@ -72,6 +72,10 @@ function renderAt(path: string, page: ReactNode, routePath = '*') {
 }
 
 describe('frontend user flows', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
   beforeEach(() => {
     vi.clearAllMocks()
     mocks.useAuth.mockReturnValue({
@@ -137,6 +141,29 @@ describe('frontend user flows', () => {
       bookingDate: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
       timePeriod: 'ALL_DAY',
     })
+  })
+
+  it('disables ended periods on today in the seat view', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2030-01-02T11:00:00.000Z'))
+    renderAt('/rooms/quiet-room', <SeatViewPage />, '/rooms/:slug')
+
+    expect(screen.getByRole('radio', { name: /Før lunsj, Tidsrommet er passert/ })).toBeDisabled()
+    expect(screen.getByRole('radio', { name: 'Etter lunsj' })).toBeEnabled()
+  })
+
+  it('does not preselect or allow booking when every period has ended', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2030-01-02T16:00:00.000Z'))
+    renderAt('/rooms/quiet-room', <SeatViewPage />, '/rooms/:slug')
+
+    for (const label of ['Før lunsj', 'Etter lunsj', 'Hele dagen']) {
+      expect(
+        screen.getByRole('radio', { name: new RegExp(`${label}, Tidsrommet er passert`) }),
+      ).toBeDisabled()
+    }
+    expect(screen.getByRole('button', { name: 'Ingen tilgjengelige tidsrom' })).toBeDisabled()
+    expect(mocks.createBooking).not.toHaveBeenCalled()
   })
 
   it('shows profile bookings and lets the user request cancellation', async () => {

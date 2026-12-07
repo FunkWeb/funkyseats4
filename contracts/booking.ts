@@ -17,6 +17,14 @@ export const TIME_PERIOD_END_TIMES: Record<TimePeriod, string> = {
   ALL_DAY: END_OF_DAY_TIME,
 }
 
+export function hasPeriodEnded(
+  bookingDate: string,
+  officeNow: { date: string; time: string },
+  period: TimePeriod,
+): boolean {
+  return bookingDate === officeNow.date && TIME_PERIOD_END_TIMES[period] <= officeNow.time
+}
+
 export function periodsOverlap(a: TimePeriod, b: TimePeriod): boolean {
   return a === b || a === 'ALL_DAY' || b === 'ALL_DAY'
 }

@@ -1,6 +1,6 @@
 import {
+  hasPeriodEnded,
   periodsOverlap,
-  TIME_PERIOD_END_TIMES,
   TIME_PERIODS,
   type AdminBookingDto,
   type BookingDto,
@@ -57,8 +57,8 @@ export interface BookingsServiceDeps {
 
 const isActive = (booking: BookingDto) => booking.status === 'ACTIVE'
 
-const periodsEndedBy = (time: string) =>
-  TIME_PERIODS.filter((period) => TIME_PERIOD_END_TIMES[period] <= time)
+const periodsEndedBy = (officeNow: OfficeDateTime) =>
+  TIME_PERIODS.filter((period) => hasPeriodEnded(officeNow.date, officeNow, period))
 
 const hasActiveOverlap = (existing: BookingDto[], requested: TimePeriod) =>
   existing.some((booking) => isActive(booking) && periodsOverlap(booking.timePeriod, requested))
@@ -84,8 +84,12 @@ export const createBookingsService = ({
     const { seatId, bookingDate, timePeriod } = request
     const seat = await findOrThrow(seats.findById(seatId), 'Seat')
     const room = await findRoom(seat.roomId)
+    const officeNow = now()
 
-    assertWithinBookingWindow(bookingDate, today(), room.maxDaysAhead)
+    assertWithinBookingWindow(bookingDate, officeNow.date, room.maxDaysAhead)
+    if (hasPeriodEnded(bookingDate, officeNow, timePeriod)) {
+      throw new ValidationError('The requested booking period has ended')
+    }
 
     return bookings.withSeatAndUserLock(seatId, userId, async (locked) => {
       if (hasActiveOverlap(await locked.findBySeatAndDate(seatId, bookingDate), timePeriod)) {
@@ -159,8 +163,8 @@ export const createBookingsService = ({
   }
 
   const completePast = (): Promise<number> => {
-    const { date, time } = now()
-    return bookings.completePastBookings(date, periodsEndedBy(time))
+    const officeNow = now()
+    return bookings.completePastBookings(officeNow.date, periodsEndedBy(officeNow))
   }
 
   return {
