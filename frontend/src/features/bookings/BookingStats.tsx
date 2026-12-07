@@ -1,14 +1,16 @@
-import { TIME_PERIODS } from '../../../../contracts/booking'
+import type { UseQueryResult } from '@tanstack/react-query'
+import { TIME_PERIODS, type BookingStatsDto } from '../../../../contracts/booking'
 import { Card } from '../../components/Card'
 import { Notice } from '../../components/Notice'
 import { Spinner } from '../../components/Spinner'
 import { PERIOD_LABELS } from './bookingLabels'
-import { useMyBookingStats } from './useMyBookingStats'
 import styles from './BookingStats.module.css'
 
-export function BookingStats() {
-  const statsQuery = useMyBookingStats()
+export interface BookingStatsProps {
+  statsQuery: UseQueryResult<BookingStatsDto>
+}
 
+export function BookingStats({ statsQuery }: BookingStatsProps) {
   if (statsQuery.isPending) {
     return (
       <section className={styles.section} aria-label="Statistikk">

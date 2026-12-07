@@ -5,8 +5,7 @@ import express, { type RequestHandler } from 'express'
 import type { PaginatedResponse, Pagination } from '../../../contracts/pagination.js'
 import { errorHandler } from '../../src/errors/errorHandler.js'
 import { createBookingsRoutes, type BookingsRoutesDeps } from '../../src/routes/bookingsRoutes.js'
-import { createUsersRoutes } from '../../src/routes/usersRoutes.js'
-import type { UsersService } from '../../src/services/usersService.js'
+import { createUsersRoutes, type UsersRoutesDeps } from '../../src/routes/usersRoutes.js'
 
 const USER_ID = 9
 
@@ -19,8 +18,9 @@ describe('paginated routes', () => {
     requested.push(pagination)
     return { ...pagination, items: [], total: 0 }
   }
-  const usersService: Pick<UsersService, 'findAll' | 'updateRole'> = {
+  const usersService: UsersRoutesDeps['usersService'] = {
     findAll: async (pagination) => respond(pagination),
+    findCandidates: async (pagination) => respond(pagination),
     updateRole: async () => {},
   }
   const bookingsService: BookingsRoutesDeps['bookingsService'] = {
@@ -36,6 +36,10 @@ describe('paginated routes', () => {
     },
     cancel: async () => {},
     getStatsForUser: async () => {
+      throw new Error('not used')
+    },
+    findForCandidate: async (_userId, pagination) => respond(pagination),
+    getStatsForCandidate: async () => {
       throw new Error('not used')
     },
     findAll: async (_filters, pagination) => respond(pagination),
@@ -78,7 +82,7 @@ describe('paginated routes', () => {
     requested.length = 0
   })
 
-  for (const path of ['/users', '/bookings/me']) {
+  for (const path of ['/users', '/users/candidates', '/bookings/me', '/bookings/users/42']) {
     describe(`GET ${path}`, () => {
       it('defaults to page 1 with 20 items per page', async () => {
         const response = await fetch(`${baseUrl}${path}`)

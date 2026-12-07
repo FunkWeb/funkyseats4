@@ -8,7 +8,7 @@ vi.mock('../src/api/httpClient', () => ({
   patch: vi.fn(),
 }))
 
-import { getAllUsers } from '../src/api/usersApi'
+import { getAllCandidates, getAllUsers } from '../src/api/usersApi'
 
 function makeUser(id: number): UserDto {
   return {
@@ -50,5 +50,24 @@ describe('getAllUsers', () => {
 
     expect(users.map(({ id }) => id)).toEqual([1, 101, 201])
     expect(mocks.get).toHaveBeenCalledTimes(3)
+  })
+})
+
+describe('getAllCandidates', () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  it('fetches all pages of candidates from the candidates endpoint', async () => {
+    mocks.get.mockImplementation((path: string) => {
+      const [pathname, query] = path.split('?')
+      const page = Number(new URLSearchParams(query).get('page'))
+      expect(pathname).toBe('/users/candidates')
+      return Promise.resolve({ items: [makeUser(page)], page, pageSize: 100, total: 101 })
+    })
+
+    const candidates = await getAllCandidates()
+
+    expect(candidates.map(({ id }) => id)).toEqual([1, 2])
+    expect(mocks.get).toHaveBeenNthCalledWith(1, '/users/candidates?page=1&pageSize=100')
+    expect(mocks.get).toHaveBeenNthCalledWith(2, '/users/candidates?page=2&pageSize=100')
   })
 })

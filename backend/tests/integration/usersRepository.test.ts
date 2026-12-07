@@ -121,6 +121,21 @@ describe('usersRepository', () => {
     )
   })
 
+  it('findCandidates returns only candidates ordered by name and counts only candidates', async () => {
+    await store(bob)
+    await store(carol)
+    await store({ ...alice, googleId: 'google-dave', name: 'Dave', email: 'dave@example.com' })
+    await store(alice)
+
+    const { items, total } = await users.findCandidates({ page: 1, pageSize: 20 })
+
+    assert.deepEqual(
+      items.map(({ name }) => name),
+      ['Alice', 'Dave'],
+    )
+    assert.equal(total, 2)
+  })
+
   it('updateRole changes the role', async () => {
     const stored = await store(alice)
     assert.equal(await users.updateRole(stored.id, 'ADMIN'), true)
