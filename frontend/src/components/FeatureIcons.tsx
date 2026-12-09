@@ -97,4 +97,3 @@ export function FeatureIcons({
     </ul>
   )
 }
-

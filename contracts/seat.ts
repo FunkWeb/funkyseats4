@@ -18,4 +18,3 @@ export type CreateSeatRequest = Omit<SeatDto, 'id' | 'deletedAt' | 'updatedAt' |
 export type UpdateSeatRequest = Partial<CreateSeatRequest>
 
 export type SeatWithFeaturesDto = SeatDto & { features: FeatureDto[] }
-
