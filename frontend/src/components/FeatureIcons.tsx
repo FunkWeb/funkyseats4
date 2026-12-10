@@ -1,5 +1,6 @@
 import { useState, type CSSProperties } from 'react'
 import { isValidIconPath, type FeatureDto } from '../../../contracts/feature'
+import { MAX_SEAT_ICONS } from '../../../contracts/seat'
 import { classNames } from '../utils/classNames'
 import styles from './FeatureIcons.module.css'
 import { StarIcon } from './icons/StarIcon'
@@ -53,7 +54,7 @@ export function FeatureIcon({ iconPath }: { iconPath: string | null }) {
 export function FeatureIcons({
   features,
   hideLabels = false,
-  maxVisible,
+  maxVisible = MAX_SEAT_ICONS,
   className,
 }: FeatureIconsProps) {
   if (features.length === 0) {
