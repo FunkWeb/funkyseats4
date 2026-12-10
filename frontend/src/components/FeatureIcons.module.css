@@ -1,7 +1,10 @@
 .list {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-3) var(--space-4);
+  align-items: center;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -10,13 +13,19 @@
 .feature {
   display: inline-flex;
   align-items: center;
+  flex: 0 0 auto;
+  min-inline-size: 0;
+  max-inline-size: 100%;
   gap: var(--space-2);
 }
 
 .icon {
   display: block;
-  flex: 0 0 var(--space-6);
+  width: var(--space-6);
   height: var(--space-6);
+  inline-size: var(--space-6);
+  block-size: var(--space-6);
+  flex: 0 0 var(--space-6);
 }
 
 .maskIcon {

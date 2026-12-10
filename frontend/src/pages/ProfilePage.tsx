@@ -12,6 +12,7 @@ import { CANCEL_ERROR_MESSAGE } from '../features/bookings/bookingLabels'
 import { MyBookingList } from '../features/bookings/MyBookingList'
 import { useCancelBooking } from '../features/bookings/useCancelBooking'
 import { useMyBookings } from '../features/bookings/useMyBookings'
+import { useMyBookingStats } from '../features/bookings/useMyBookingStats'
 import { getTodayIsoDate } from '../utils/isoDate'
 import styles from './ProfilePage.module.css'
 
@@ -20,6 +21,7 @@ export default function ProfilePage() {
   const { user } = useAuth()
   const today = getTodayIsoDate()
   const bookingsQuery = useMyBookings(page)
+  const statsQuery = useMyBookingStats()
   const cancelMutation = useCancelBooking()
   const bookings = bookingsQuery.data?.items ?? []
   const todayBookings = bookings.filter((booking) => booking.bookingDate === today)
@@ -46,7 +48,7 @@ export default function ProfilePage() {
         </Card>
       )}
 
-      <BookingStats />
+      <BookingStats statsQuery={statsQuery} />
 
       {bookingsQuery.isPending && <Spinner label="Laster reservasjoner" />}
 

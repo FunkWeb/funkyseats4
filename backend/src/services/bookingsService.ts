@@ -1,6 +1,6 @@
 import {
+  hasPeriodEnded,
   periodsOverlap,
-  TIME_PERIOD_END_TIMES,
   TIME_PERIODS,
   type AdminBookingDto,
   type BookingDto,
@@ -12,8 +12,13 @@ import {
   type TimePeriod,
 } from '../../../contracts/booking.js'
 import type { PaginatedResponse, Pagination } from '../../../contracts/pagination.js'
-import type { BookingActor } from '../../../contracts/user.js'
-import { ConflictError, ForbiddenError, ValidationError } from '../errors/appErrors.js'
+import { isBookingManager, type BookingActor } from '../../../contracts/user.js'
+import {
+  ConflictError,
+  ForbiddenError,
+  NotFoundError,
+  ValidationError,
+} from '../errors/appErrors.js'
 import type { BookingsRepository } from '../repositories/bookingsRepository.js'
 import type { RoomsRepository } from '../repositories/roomsRepository.js'
 import type { SeatsRepository } from '../repositories/seatsRepository.js'
@@ -52,8 +57,8 @@ export interface BookingsServiceDeps {
 
 const isActive = (booking: BookingDto) => booking.status === 'ACTIVE'
 
-const periodsEndedBy = (time: string) =>
-  TIME_PERIODS.filter((period) => TIME_PERIOD_END_TIMES[period] <= time)
+const periodsEndedBy = (officeNow: OfficeDateTime) =>
+  TIME_PERIODS.filter((period) => hasPeriodEnded(officeNow.date, officeNow, period))
 
 const hasActiveOverlap = (existing: BookingDto[], requested: TimePeriod) =>
   existing.some((booking) => isActive(booking) && periodsOverlap(booking.timePeriod, requested))
@@ -79,8 +84,12 @@ export const createBookingsService = ({
     const { seatId, bookingDate, timePeriod } = request
     const seat = await findOrThrow(seats.findById(seatId), 'Seat')
     const room = await findRoom(seat.roomId)
+    const officeNow = now()
 
-    assertWithinBookingWindow(bookingDate, today(), room.maxDaysAhead)
+    assertWithinBookingWindow(bookingDate, officeNow.date, room.maxDaysAhead)
+    if (hasPeriodEnded(bookingDate, officeNow, timePeriod)) {
+      throw new ValidationError('The requested booking period has ended')
+    }
 
     return bookings.withSeatAndUserLock(seatId, userId, async (locked) => {
       if (hasActiveOverlap(await locked.findBySeatAndDate(seatId, bookingDate), timePeriod)) {
@@ -106,7 +115,7 @@ export const createBookingsService = ({
   const cancel = async (actor: BookingActor, bookingId: number): Promise<void> => {
     const booking = await findOrThrow(bookings.findById(bookingId), 'Booking')
 
-    if (actor.role !== 'ADMIN' && booking.userId !== actor.id) {
+    if (!isBookingManager(actor.role) && booking.userId !== actor.id) {
       throw new ForbiddenError('You can only cancel your own bookings')
     }
 
@@ -135,9 +144,27 @@ export const createBookingsService = ({
   const getStatsForUser = (userId: number): Promise<BookingStatsDto> =>
     bookings.getStatsByUserId(userId, today())
 
+  const ensureCandidate = async (userId: number): Promise<void> => {
+    const user = await users.findById(userId)
+    if (user?.role !== 'CANDIDATE') throw new NotFoundError('Candidate')
+  }
+
+  const findForCandidate = async (
+    userId: number,
+    pagination: Pagination,
+  ): Promise<PaginatedResponse<MyBookingDto>> => {
+    await ensureCandidate(userId)
+    return findForUser(userId, pagination)
+  }
+
+  const getStatsForCandidate = async (userId: number): Promise<BookingStatsDto> => {
+    await ensureCandidate(userId)
+    return getStatsForUser(userId)
+  }
+
   const completePast = (): Promise<number> => {
-    const { date, time } = now()
-    return bookings.completePastBookings(date, periodsEndedBy(time))
+    const officeNow = now()
+    return bookings.completePastBookings(officeNow.date, periodsEndedBy(officeNow))
   }
 
   return {
@@ -148,6 +175,8 @@ export const createBookingsService = ({
     findAll,
     findForRoomOnDate,
     getStatsForUser,
+    findForCandidate,
+    getStatsForCandidate,
     completePast,
   }
 }

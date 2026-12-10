@@ -49,6 +49,17 @@ export const createUsersRepository = (db: Pool) => {
   return {
     findAll: (pagination: Pagination): Promise<Page<User>> =>
       paginate(db, { select: selectUsers, table: 'users', orderBy: 'name, id' }, pagination),
+    findCandidates: (pagination: Pagination): Promise<Page<User>> =>
+      paginate(
+        db,
+        {
+          select: selectUsers,
+          table: 'users',
+          where: "WHERE role = 'CANDIDATE'",
+          orderBy: 'name, id',
+        },
+        pagination,
+      ),
     findById,
     create: async (user: NewUser) => {
       const [result] = await db.execute<ResultSetHeader>(

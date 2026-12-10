@@ -1,11 +1,11 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ReactNode } from 'react'
 import type { RoomDto } from '../../contracts/room'
 import type { SeatWithFeaturesDto } from '../../contracts/seat'
 import type { UserDto } from '../../contracts/user'
-import { getTodayIsoDate } from '../src/utils/isoDate'
+import { getTodayIsoDate, shiftIsoDate } from '../src/utils/isoDate'
 import { AdminBookingModal } from '../src/features/bookings/AdminBookingModal'
 
 const mocks = vi.hoisted(() => ({
@@ -80,6 +80,10 @@ const seat: SeatWithFeaturesDto = {
 }
 
 describe('AdminBookingModal', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
   beforeEach(() => {
     vi.clearAllMocks()
     mocks.useCandidates.mockReturnValue({ data: [candidate], isSuccess: true })
@@ -110,6 +114,9 @@ describe('AdminBookingModal', () => {
     expect(screen.getByRole('combobox', { name: 'Søk kandidat' })).toHaveValue(candidate.name)
     expect(screen.getByText(`Valgt: ${candidate.name} (${candidate.email})`)).toBeInTheDocument()
     await user.selectOptions(screen.getByLabelText('Rom'), String(room.id))
+    fireEvent.change(screen.getByLabelText(/Dato/), {
+      target: { value: shiftIsoDate(getTodayIsoDate(), 1) },
+    })
     await user.selectOptions(screen.getByLabelText('Plass'), String(seat.id))
     await user.click(screen.getByRole('radio', { name: 'Før lunsj' }))
     await user.click(screen.getByRole('button', { name: 'Opprett reservasjon' }))
@@ -119,7 +126,7 @@ describe('AdminBookingModal', () => {
         userId: candidate.id,
         booking: {
           seatId: seat.id,
-          bookingDate: getTodayIsoDate(),
+          bookingDate: shiftIsoDate(getTodayIsoDate(), 1),
           timePeriod: 'BEFORE_LUNCH',
         },
       },
@@ -135,5 +142,20 @@ describe('AdminBookingModal', () => {
     await user.type(screen.getByLabelText('Søk kandidat'), 'ada@example.com')
 
     expect(screen.getByRole('option', { name: /Ada Candidate/ })).toBeInTheDocument()
+  })
+
+  it('disables periods that have ended today and prevents submitting without an available period', async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2030-01-02T16:00:00.000Z'))
+
+    render(<AdminBookingModal open onClose={vi.fn()} onSuccess={vi.fn()} />)
+    fireEvent.change(screen.getByLabelText('Rom'), { target: { value: String(room.id) } })
+    fireEvent.change(screen.getByLabelText('Plass'), { target: { value: String(seat.id) } })
+
+    for (const label of ['Før lunsj', 'Etter lunsj', 'Hele dagen']) {
+      expect(screen.getByRole('radio', { name: label })).toBeDisabled()
+    }
+    expect(screen.getAllByText('Tidsrommet er passert')).toHaveLength(3)
+    expect(screen.getByRole('button', { name: 'Opprett reservasjon' })).toBeDisabled()
   })
 })

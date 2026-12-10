@@ -6,6 +6,7 @@ import NotFoundPage from './pages/NotFoundPage'
 import ProfilePage from './pages/ProfilePage'
 import RoomSelectionPage from './pages/RoomSelectionPage'
 import SeatViewPage from './pages/SeatViewPage'
+import SupervisorPage from './pages/SupervisorPage'
 import AdminBookingsPage from './pages/admin/AdminBookingsPage'
 import AdminFeaturesPage from './pages/admin/AdminFeaturesPage'
 import AdminRoomsPage from './pages/admin/AdminRoomsPage'
@@ -25,8 +26,13 @@ export const router = createBrowserRouter([
           { path: 'rooms/:slug', element: <SeatViewPage /> },
           { path: 'profile', element: <ProfilePage /> },
           {
+            path: 'supervisor',
+            element: <ProtectedRoute roles={['SUPERVISOR']} />,
+            children: [{ index: true, element: <SupervisorPage /> }],
+          },
+          {
             path: 'admin',
-            element: <ProtectedRoute role="ADMIN" />,
+            element: <ProtectedRoute roles={['ADMIN']} />,
             children: [
               { index: true, element: <Navigate to="rooms" replace /> },
               { path: 'rooms', element: <AdminRoomsPage /> },

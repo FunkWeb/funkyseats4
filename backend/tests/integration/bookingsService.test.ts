@@ -78,6 +78,7 @@ describe('bookingsService', () => {
 
   const candidate = (id: number): BookingActor => ({ id, role: 'CANDIDATE' })
   const admin = (id: number): BookingActor => ({ id, role: 'ADMIN' })
+  const supervisor = (id: number): BookingActor => ({ id, role: 'SUPERVISOR' })
 
   const assertBookingRejected = async (
     userId: number,
@@ -130,6 +131,46 @@ describe('bookingsService', () => {
     })
   }
 
+  it('create accepts periods before their exact end time and on future dates', async () => {
+    currentTime = '11:59:59'
+    assert.partialDeepStrictEqual(await book(alice), { timePeriod: 'BEFORE_LUNCH' })
+
+    currentTime = '12:00:00'
+    assert.partialDeepStrictEqual(await book(bob, { timePeriod: 'AFTER_LUNCH' }), {
+      timePeriod: 'AFTER_LUNCH',
+    })
+
+    currentTime = '17:00:00'
+    assert.partialDeepStrictEqual(
+      await book(alice, { bookingDate: addDays(TODAY, 1), timePeriod: 'ALL_DAY' }),
+      { bookingDate: addDays(TODAY, 1), timePeriod: 'ALL_DAY' },
+    )
+  })
+
+  it('create rejects BEFORE_LUNCH at 12:00 and accepts it before the boundary', async () => {
+    currentTime = '11:59:59'
+    await book(alice)
+
+    currentTime = '12:00:00'
+    await assertBookingRejected(bob, {}, ValidationError)
+  })
+
+  it('create rejects AFTER_LUNCH and ALL_DAY at 17:00', async () => {
+    currentTime = '16:59:59'
+    assert.partialDeepStrictEqual(await book(alice, { timePeriod: 'AFTER_LUNCH' }), {
+      timePeriod: 'AFTER_LUNCH',
+    })
+    assert.partialDeepStrictEqual(await book(bob, { seatId: seatB, timePeriod: 'ALL_DAY' }), {
+      timePeriod: 'ALL_DAY',
+    })
+
+    currentTime = '17:00:00'
+    await assert.rejects(book(alice, { seatId: seatB, timePeriod: 'AFTER_LUNCH' }), ValidationError)
+    await assert.rejects(book(bob, { timePeriod: 'ALL_DAY' }), ValidationError)
+    assert.equal((await bookings.findBySeatAndDate(seatA, TODAY)).length, 1)
+    assert.equal((await bookings.findBySeatAndDate(seatB, TODAY)).length, 1)
+  })
+
   it('create rejects an unknown seat', async () => {
     await assertBookingRejected(alice, { seatId: UNKNOWN_ID }, NotFoundError)
   })
@@ -147,6 +188,19 @@ describe('bookingsService', () => {
       }),
       { userId: alice, seatId: seatA, status: 'ACTIVE' },
     )
+  })
+
+  it('createForUser rejects a period that has ended', async () => {
+    currentTime = '12:00:00'
+    await assert.rejects(
+      service.createForUser(alice, {
+        seatId: seatA,
+        bookingDate: TODAY,
+        timePeriod: 'BEFORE_LUNCH',
+      }),
+      ValidationError,
+    )
+    assert.deepEqual(await statusesOf(alice), [])
   })
 
   it('createForUser rejects a missing user', async () => {
@@ -272,6 +326,13 @@ describe('bookingsService', () => {
     assert.deepEqual(await statusesOf(alice), ['CANCELLED'])
   })
 
+  it("cancel lets a supervisor cancel another user's active booking", async () => {
+    const booking = await book(alice)
+    await service.cancel(supervisor(bob), booking.id)
+
+    assert.deepEqual(await statusesOf(alice), ['CANCELLED'])
+  })
+
   for (const status of unbookableStatuses) {
     it(`cancel rejects a booking that is already ${status}`, async () => {
       const booking = await book(alice)
@@ -336,6 +397,41 @@ describe('bookingsService', () => {
         },
       ],
     })
+  })
+
+  it('findForCandidate returns the same bookings as findForUser for a candidate', async () => {
+    await book(alice)
+    await book(bob, { seatId: seatB, timePeriod: 'AFTER_LUNCH' })
+    const pagination = { page: 1, pageSize: 20 }
+
+    assert.deepEqual(
+      await service.findForCandidate(alice, pagination),
+      await service.findForUser(alice, pagination),
+    )
+  })
+
+  it('getStatsForCandidate returns the same statistics as getStatsForUser for a candidate', async () => {
+    await book(alice)
+
+    assert.deepEqual(
+      await service.getStatsForCandidate(alice),
+      await service.getStatsForUser(alice),
+    )
+  })
+
+  it('findForCandidate and getStatsForCandidate reject a non-candidate user', async () => {
+    await createUsersRepository(db()).updateRole(bob, 'SUPERVISOR')
+
+    await assert.rejects(service.findForCandidate(bob, { page: 1, pageSize: 20 }), NotFoundError)
+    await assert.rejects(service.getStatsForCandidate(bob), NotFoundError)
+  })
+
+  it('findForCandidate and getStatsForCandidate reject an unknown user', async () => {
+    await assert.rejects(
+      service.findForCandidate(UNKNOWN_ID, { page: 1, pageSize: 20 }),
+      NotFoundError,
+    )
+    await assert.rejects(service.getStatsForCandidate(UNKNOWN_ID), NotFoundError)
   })
 
   it('getStatsForUser returns booking statistics for the requested user', async () => {

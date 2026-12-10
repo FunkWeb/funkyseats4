@@ -1,7 +1,7 @@
 import { Link, useParams, useSearchParams } from 'react-router'
 import { useCallback, useEffect, useState } from 'react'
 import type { SeatWithFeaturesDto } from '../../../contracts/seat'
-import { TIME_PERIODS, type TimePeriod } from '../../../contracts/booking'
+import { hasPeriodEnded, TIME_PERIODS, type TimePeriod } from '../../../contracts/booking'
 import { isValidSeatMapPath } from '../../../contracts/room'
 import { Button } from '../components/Button'
 import { DateNavigator } from '../components/DateNavigator'
@@ -24,7 +24,7 @@ import {
   isPeriodTaken,
 } from '../features/seats/seatPeriod'
 import { useRoomSeats } from '../features/seats/useRoomSeats'
-import { getTodayIsoDate, getValidBookingDate } from '../utils/isoDate'
+import { getOfficeDateTime, getTodayIsoDate, getValidBookingDate } from '../utils/isoDate'
 import styles from './SeatViewPage.module.css'
 
 const PERIOD_SHORT_LABELS: Record<TimePeriod, string> = {
@@ -52,6 +52,7 @@ export default function SeatViewPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const dateParam = searchParams.get('date')
   const today = getTodayIsoDate()
+  const officeNow = getOfficeDateTime()
   const { user } = useAuth()
   const roomsQuery = useRooms()
   const room = roomsQuery.data?.find((candidate) => candidate.slug === slug)
@@ -137,10 +138,23 @@ export default function SeatViewPage() {
     }
 
     const seatBookings = getActiveSeatBookings(seat.id, bookingsQuery.data ?? [])
-    const period = selectedPeriods[seat.id] ?? getInitialPeriod(seatBookings, currentUserId)
-    const occupant = getPeriodOccupant(period, seatBookings, currentUserId)
+    const isPeriodEnded = (candidate: TimePeriod) =>
+      hasPeriodEnded(selectedDate, officeNow, candidate)
+    const bookablePeriods = TIME_PERIODS.filter((candidate) => !isPeriodEnded(candidate))
+    const selectedPeriod = selectedPeriods[seat.id]
+    const preferredPeriod = getInitialPeriod(seatBookings, currentUserId)
+    const firstUnoccupiedPeriod = bookablePeriods.find(
+      (candidate) => !isPeriodTaken(candidate, seatBookings, currentUserId),
+    )
+    const initialPeriod = bookablePeriods.includes(preferredPeriod)
+      ? preferredPeriod
+      : (firstUnoccupiedPeriod ?? null)
+    const period =
+      selectedPeriod && bookablePeriods.includes(selectedPeriod) ? selectedPeriod : initialPeriod
+    const occupant = period ? getPeriodOccupant(period, seatBookings, currentUserId) : undefined
     const bookingFailed =
       createBookingMutation.isError &&
+      period !== null &&
       createBookingMutation.variables.seatId === seat.id &&
       createBookingMutation.variables.bookingDate === selectedDate &&
       createBookingMutation.variables.timePeriod === period
@@ -157,16 +171,21 @@ export default function SeatViewPage() {
         label={`Tidsrom for ${seat.seatNumber}`}
         value={period}
         onChange={(nextPeriod) => selectPeriod(seat.id, nextPeriod)}
-        options={TIME_PERIODS.map((option) => ({
-          value: option,
-          label: PERIOD_SHORT_LABELS[option],
-          ariaLabel: PERIOD_LABELS[option],
-          taken: isPeriodTaken(option, seatBookings, currentUserId),
-        }))}
+        options={TIME_PERIODS.map((option) => {
+          const ended = isPeriodEnded(option)
+          return {
+            value: option,
+            label: PERIOD_SHORT_LABELS[option],
+            ariaLabel: PERIOD_LABELS[option],
+            taken: isPeriodTaken(option, seatBookings, currentUserId),
+            disabled: ended,
+            reason: ended ? 'Tidsrommet er passert' : undefined,
+          }
+        })}
       />
     )
 
-    if (occupant?.userId === currentUserId) {
+    if (period && occupant?.userId === currentUserId) {
       const ownBookingIds = getOwnPeriodBookings(period, seatBookings, currentUserId).map(
         (booking) => booking.id,
       )
@@ -197,7 +216,7 @@ export default function SeatViewPage() {
       )
     }
 
-    if (occupant) {
+    if (period && occupant) {
       return (
         <SeatCard
           seatName={seat.seatNumber}
@@ -224,10 +243,16 @@ export default function SeatViewPage() {
         actions={
           <Button
             variant="primary"
-            disabled={createBookingMutation.isPending}
-            onClick={() => handleBook(seat.id, period)}
+            disabled={createBookingMutation.isPending || !period}
+            onClick={() => {
+              if (period) handleBook(seat.id, period)
+            }}
           >
-            {isBooking ? 'Reserverer...' : `Reserver ${PERIOD_LABELS[period].toLowerCase()}`}
+            {isBooking
+              ? 'Reserverer...'
+              : period
+                ? `Reserver ${PERIOD_LABELS[period].toLowerCase()}`
+                : 'Ingen tilgjengelige tidsrom'}
           </Button>
         }
       />

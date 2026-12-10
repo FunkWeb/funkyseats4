@@ -1,5 +1,7 @@
 import type { FeatureDto } from './feature.js'
 
+export const MAX_SEAT_ICONS = 20
+
 export interface SeatDto {
   id: number
   roomId: number
