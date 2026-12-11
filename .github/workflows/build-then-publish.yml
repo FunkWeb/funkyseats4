@@ -66,3 +66,45 @@ jobs:
             --provenance=false \
             --sbom=false \
             --push
+
+  deploy:
+    name: deploy
+    needs: publish
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+
+    env:
+      DEPLOY_DIR: /home/ploi/containers/production/
+      DEPLOY_USER: ploi
+
+    steps:
+      - name: Set up SSH
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: Pull new images and restart
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+        run: |
+          TAG="sha-${GITHUB_SHA::7}"
+          ssh -i ~/.ssh/id_deploy -o BatchMode=yes "$DEPLOY_USER@$HOST" \
+            bash -s -- "$DEPLOY_DIR" "$TAG" <<'EOF'
+          set -euo pipefail
+          cd "$1"
+          export IMAGE_TAG="$2"
+          echo "Deploying IMAGE_TAG=$IMAGE_TAG in $PWD"
+          docker compose pull backend frontend
+          docker compose up -d --remove-orphans
+          docker image prune -f
+          docker compose ps
+          EOF
+
+      - name: Clean up SSH key
+        if: always()
+        run: rm -f ~/.ssh/id_deploy
