@@ -63,6 +63,16 @@ export function AdminBookingModal({
     resetBooking()
   }, [open, selectedCandidateId, resetBooking])
 
+  useEffect(() => {
+    if (!open || roomId) return
+    const firstRoom = rooms.data?.[0]
+    if (firstRoom) {
+      setRoomId(String(firstRoom.id))
+      setSeatId('')
+      setTimePeriod(null)
+    }
+  }, [open, roomId, rooms.data])
+
   const selectedSeatId = seatId ? Number(seatId) : undefined
   const isPeriodEnded = (period: TimePeriod) => hasPeriodEnded(date, officeNow, period)
   const bookablePeriods = useMemo(
@@ -176,24 +186,26 @@ export function AdminBookingModal({
           />
         )}
 
-        <UserSearchbar
-          suggestions={filterUsers(candidates.data ?? [], candidateSearch)}
-          searchTerm={candidateSearch}
-          onSearchTermChange={(value) => {
-            setCandidateSearch(value)
-            setCandidateId('')
-          }}
-          onSelect={(candidate) => setCandidateId(String(candidate.id))}
-          label="Søk kandidat"
-          placeholder={candidates.isPending ? 'Henter kandidater …' : 'Navn eller e-postadresse'}
-          helperText={
-            selectedCandidate
-              ? `Valgt: ${selectedCandidate.name} (${selectedCandidate.email})`
-              : undefined
-          }
-          emptyMessage="Ingen kandidater samsvarer med søket."
-          disabled={candidates.isPending || candidates.isError}
-        />
+        {selectedCandidateId === undefined && (
+          <UserSearchbar
+            suggestions={filterUsers(candidates.data ?? [], candidateSearch)}
+            searchTerm={candidateSearch}
+            onSearchTermChange={(value) => {
+              setCandidateSearch(value)
+              setCandidateId('')
+            }}
+            onSelect={(candidate) => setCandidateId(String(candidate.id))}
+            label="Søk kandidat"
+            placeholder={candidates.isPending ? 'Henter kandidater …' : 'Navn eller e-postadresse'}
+            helperText={
+              selectedCandidate
+                ? `Valgt: ${selectedCandidate.name} (${selectedCandidate.email})`
+                : undefined
+            }
+            emptyMessage="Ingen kandidater samsvarer med søket."
+            disabled={candidates.isPending || candidates.isError}
+          />
+        )}
 
         <Select
           label="Rom"
