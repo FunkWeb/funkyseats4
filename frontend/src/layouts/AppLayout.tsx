@@ -10,6 +10,7 @@ import styles from './AppLayout.module.css'
 
 const userItems: SidebarItem[] = [
   { label: 'Rom', href: '/rooms' },
+  { label: 'FAQ', href: '/faq' },
   { label: 'Mine reservasjoner', href: '/profile' },
 ]
 
