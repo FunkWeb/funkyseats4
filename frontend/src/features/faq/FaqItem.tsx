@@ -10,7 +10,7 @@ export function FaqItem({ question, children }: FaqItemProps) {
   return (
     <details className={styles.item}>
       <summary className={styles.question}>{question}</summary>
-      <div className={styles.answer}>{children}</div>
+      <p className={styles.answer}>{children}</p>
     </details>
   )
 }
