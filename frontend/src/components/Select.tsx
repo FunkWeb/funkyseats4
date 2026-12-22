@@ -5,6 +5,7 @@ import styles from './Select.module.css'
 export interface SelectOption {
   label: string
   value: string
+  disabled?: boolean
 }
 
 type NativeSelectProps = Omit<
@@ -52,7 +53,7 @@ export function Select({
           </option>
         )}
         {options.map((option) => (
-          <option key={option.value} value={option.value}>
+          <option key={option.value} value={option.value} disabled={option.disabled}>
             {option.label}
           </option>
         ))}
