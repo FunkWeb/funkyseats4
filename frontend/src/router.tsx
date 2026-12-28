@@ -12,6 +12,7 @@ import AdminFeaturesPage from './pages/admin/AdminFeaturesPage'
 import AdminRoomsPage from './pages/admin/AdminRoomsPage'
 import AdminSeatsPage from './pages/admin/AdminSeatsPage'
 import AdminUsersPage from './pages/admin/AdminUsersPage'
+import FaqPage from './pages/FaqPage'
 
 export const router = createBrowserRouter([
   { path: '/login', element: <LoginPage /> },
@@ -24,6 +25,7 @@ export const router = createBrowserRouter([
           { index: true, element: <Navigate to="rooms" replace /> },
           { path: 'rooms', element: <RoomSelectionPage /> },
           { path: 'rooms/:slug', element: <SeatViewPage /> },
+          { path: 'faq', element: <FaqPage /> },
           { path: 'profile', element: <ProfilePage /> },
           {
             path: 'supervisor',

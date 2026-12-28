@@ -13,6 +13,7 @@ import { DeleteRoomModal } from '../src/features/rooms/DeleteRoomModal'
 import { RoomFormModal } from '../src/features/rooms/RoomFormModal'
 import { DeleteSeatModal } from '../src/features/seats/DeleteSeatModal'
 import { SeatFormModal } from '../src/features/seats/SeatFormModal'
+import FaqPage from '../src/pages/FaqPage'
 
 const mocks = vi.hoisted(() => ({
   useUpdateUserRole: vi.fn(),
@@ -117,6 +118,20 @@ describe('Norwegian UI text', () => {
       isSuccess: true,
       data: [],
     })
+  })
+
+  it('directs technical issues to Drift in the FAQ', () => {
+    render(<FaqPage />)
+
+    expect(screen.getByText('Ta kontakt med Drift')).toBeInTheDocument()
+  })
+
+  it('explains how to find seats with a PC in the FAQ', () => {
+    render(<FaqPage />)
+
+    expect(
+      screen.getByText('Ja, de ledige plassene markert med en type PC eller nettleser har PC.'),
+    ).toBeInTheDocument()
   })
 
   it('uses Norwegian accessible defaults and action labels', () => {
