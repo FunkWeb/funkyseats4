@@ -15,7 +15,7 @@ FunkySeats er et bestillingssystem som lar kandidater reservere seter på kontor
   - Egenskaper: administrere egenskaper og ikoner
   - Brukere: se brukere og endre roller (Kandidat, Veileder, Admin)
   - Reservasjoner: oversikt over og filtrering av alle reservasjoner
-- **FAQ:** En egen hjelpeside med svar på vanlige spørsmål.
+- FAQ: hjelpeside med svar på vanlige spørsmål, tilgjengelig via «FAQ» i menyen etter innlogging.
 
 ## Planlagt etter v1.0
 

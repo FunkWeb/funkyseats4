@@ -15,6 +15,7 @@ import { TimeSlotPicker } from '../../components/TimeSlotPicker'
 import { useCreateBookingForUser } from './useCreateBookingForUser'
 import { useRoomBookings } from './useRoomBookings'
 import { useRoomSeats } from '../seats/useRoomSeats'
+import { PERIOD_LABELS } from './bookingLabels'
 import { useRooms } from '../rooms/useRooms'
 import { filterUsers } from '../users/filterUsers'
 import { UserSearchbar } from '../users/UserSearchbar'
@@ -63,6 +64,16 @@ export function AdminBookingModal({
     resetBooking()
   }, [open, selectedCandidateId, resetBooking])
 
+  useEffect(() => {
+    if (!open || roomId) return
+    const firstRoom = rooms.data?.[0]
+    if (firstRoom) {
+      setRoomId(String(firstRoom.id))
+      setSeatId('')
+      setTimePeriod(null)
+    }
+  }, [open, roomId, rooms.data])
+
   const selectedSeatId = seatId ? Number(seatId) : undefined
   const isPeriodEnded = (period: TimePeriod) => hasPeriodEnded(date, officeNow, period)
   const bookablePeriods = useMemo(
@@ -70,9 +81,12 @@ export function AdminBookingModal({
     [date, officeNow.date, officeNow.time],
   )
   const selectedTimePeriod = timePeriod !== null && !isPeriodEnded(timePeriod) ? timePeriod : null
+  const activeBookings = useMemo(
+    () => (roomBookings.data ?? []).filter((booking) => booking.status === 'ACTIVE'),
+    [roomBookings.data],
+  )
   const availablePeriods = useMemo(() => {
     if (selectedSeatId === undefined) return []
-    const activeBookings = roomBookings.data ?? []
     return bookablePeriods.filter(
       (period) =>
         !activeBookings.some(
@@ -80,11 +94,9 @@ export function AdminBookingModal({
             booking.seatId === selectedSeatId && periodsOverlap(booking.timePeriod, period),
         ),
     )
-  }, [bookablePeriods, roomBookings.data, selectedSeatId])
+  }, [activeBookings, bookablePeriods, selectedSeatId])
 
   const availableSeats = useMemo(() => {
-    const activeBookings = roomBookings.data ?? []
-
     return (seats.data ?? []).filter((seat) => {
       const seatBookings = activeBookings.filter((booking) => booking.seatId === seat.id)
       return selectedTimePeriod
@@ -93,7 +105,11 @@ export function AdminBookingModal({
             (period) => !seatBookings.some((booking) => periodsOverlap(booking.timePeriod, period)),
           )
     })
-  }, [bookablePeriods, roomBookings.data, seats.data, selectedTimePeriod])
+  }, [activeBookings, bookablePeriods, seats.data, selectedTimePeriod])
+  const sortedSeats = [...(seats.data ?? [])].sort((a, b) =>
+    a.seatNumber.localeCompare(b.seatNumber, undefined, { numeric: true }),
+  )
+  const availableSeatIds = new Set(availableSeats.map((seat) => seat.id))
 
   const selectedCandidate = candidates.data?.find((item) => String(item.id) === candidateId)
 
@@ -176,24 +192,26 @@ export function AdminBookingModal({
           />
         )}
 
-        <UserSearchbar
-          suggestions={filterUsers(candidates.data ?? [], candidateSearch)}
-          searchTerm={candidateSearch}
-          onSearchTermChange={(value) => {
-            setCandidateSearch(value)
-            setCandidateId('')
-          }}
-          onSelect={(candidate) => setCandidateId(String(candidate.id))}
-          label="Søk kandidat"
-          placeholder={candidates.isPending ? 'Henter kandidater …' : 'Navn eller e-postadresse'}
-          helperText={
-            selectedCandidate
-              ? `Valgt: ${selectedCandidate.name} (${selectedCandidate.email})`
-              : undefined
-          }
-          emptyMessage="Ingen kandidater samsvarer med søket."
-          disabled={candidates.isPending || candidates.isError}
-        />
+        {selectedCandidateId === undefined && (
+          <UserSearchbar
+            suggestions={filterUsers(candidates.data ?? [], candidateSearch)}
+            searchTerm={candidateSearch}
+            onSearchTermChange={(value) => {
+              setCandidateSearch(value)
+              setCandidateId('')
+            }}
+            onSelect={(candidate) => setCandidateId(String(candidate.id))}
+            label="Søk kandidat"
+            placeholder={candidates.isPending ? 'Henter kandidater …' : 'Navn eller e-postadresse'}
+            helperText={
+              selectedCandidate
+                ? `Valgt: ${selectedCandidate.name} (${selectedCandidate.email})`
+                : undefined
+            }
+            emptyMessage="Ingen kandidater samsvarer med søket."
+            disabled={candidates.isPending || candidates.isError}
+          />
+        )}
 
         <Select
           label="Rom"
@@ -228,10 +246,24 @@ export function AdminBookingModal({
 
         <Select
           label="Plass"
-          options={availableSeats.map((seat) => ({
-            label: `Plass ${seat.seatNumber}`,
-            value: String(seat.id),
-          }))}
+          options={sortedSeats.map((seat) => {
+            const seatBookings = activeBookings.filter((booking) => booking.seatId === seat.id)
+            const hasAllDayBooking = seatBookings.some(
+              (booking) => booking.timePeriod === 'ALL_DAY',
+            )
+            const takenPeriods = hasAllDayBooking
+              ? (['ALL_DAY'] as const)
+              : [...new Set(seatBookings.map((booking) => booking.timePeriod))]
+            const status = takenPeriods.length
+              ? ` (Opptatt ${takenPeriods.map((period) => PERIOD_LABELS[period].toLowerCase()).join(', ')})`
+              : ' (Ledig)'
+
+            return {
+              label: `Plass ${seat.seatNumber}${status}`,
+              value: String(seat.id),
+              disabled: !availableSeatIds.has(seat.id),
+            }
+          })}
           value={seatId || null}
           placeholder={
             !selectedRoomId
@@ -247,8 +279,7 @@ export function AdminBookingModal({
             seats.isPending ||
             seats.isError ||
             roomBookings.isPending ||
-            roomBookings.isError ||
-            availableSeats.length === 0
+            roomBookings.isError
           }
           onChange={(value) => {
             setSeatId(value)
