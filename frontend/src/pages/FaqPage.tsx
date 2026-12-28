@@ -32,8 +32,7 @@ export default function FaqPage() {
           <strong>Hele dagen</strong>.
         </FaqItem>
         <FaqItem question="Kan jeg reservere en plass med PC?">
-          De fleste plassene har PC, men kapasiteten varierer. Hvem som kan reservere de ulike
-          plassene er ikke avklart ennå (TBD).
+          Ja, de ledige plassene markert med en type PC eller nettleser har PC.
         </FaqItem>
         <FaqItem question="Jeg får ikke til å reservere et sete. Hvorfor?">
           Kontroller at du har valgt riktig dato og tidsrom. Setet kan allerede være reservert av en
@@ -54,7 +53,7 @@ export default function FaqPage() {
       <section className={styles.section}>
         <h2 className={styles.sectionTitle}>Hjelp</h2>
         <FaqItem question="Hvem kontakter jeg hvis jeg har tekniske problemer?">
-          Kontaktperson og e-postadresse er ikke avklart ennå (TBD).
+          Ta kontakt med Drift
         </FaqItem>
       </section>
     </div>
