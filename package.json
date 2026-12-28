@@ -36,7 +36,7 @@
     "express-rate-limit": "^8.7.1",
     "google-auth-library": "^11.3.1",
     "jsonwebtoken": "^9.0.3",
-    "mysql2": "^3.24.4"
+    "mysql2": "^3.25.0"
   },
   "devDependencies": {
     "@tanstack/react-query": "^5.107.1",
@@ -61,7 +61,7 @@
     "tsx": "^4.23.15",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.70.1",
-    "vite": "^8.3.4",
+    "vite": "^8.4.4",
     "vitest": "^4.1.1"
   }
 }
