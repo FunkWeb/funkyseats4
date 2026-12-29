@@ -55,7 +55,7 @@ export function CheckInButton({ userName = 'Ukjent bruker' }: CheckInButtonProps
         }
         className={styles.button}
       >
-        {hasCheckedInToday ? 'Sjekket inn i dag' : 'Sjekk inn'}
+        {hasCheckedInToday ? 'Sjekket inn' : 'Sjekk inn'}
       </button>
     </div>
   )
