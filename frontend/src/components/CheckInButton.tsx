@@ -5,43 +5,41 @@ interface CheckInButtonProps {
   userName?: string
 }
 
+export interface CheckInEntry {
+  user: string
+  date: string
+  timestamp: string
+}
+
+function getTodayDateString() {
+  return new Date().toISOString().split('T')[0]
+}
+
 export function CheckInButton({ userName = 'Ukjent bruker' }: CheckInButtonProps) {
-  const [isActiveTime, setIsActiveTime] = useState(false)
-  const [lastCheckIn, setLastCheckIn] = useState<string | null>(null)
+  const [hasCheckedInToday, setHasCheckedInToday] = useState(false)
 
   useEffect(() => {
-    const checkTimeWindow = () => {
-      const now = new Date()
-      const totalMinutes = now.getHours() * 60 + now.getMinutes()
+    const today = getTodayDateString()
+    const existing: CheckInEntry[] = JSON.parse(localStorage.getItem('checkIns') || '[]')
 
-      const startMinutes = 8 * 60 + 30 // 08:30
-      const endMinutes = 15 * 60 + 30 // 15:30
-
-      setIsActiveTime(totalMinutes >= startMinutes && totalMinutes <= endMinutes)
-    }
-
-    checkTimeWindow()
-    const interval = setInterval(checkTimeWindow, 60 * 1000) // Sjekk hvert minutt
-    return () => clearInterval(interval)
-  }, [])
+    const alreadyCheckedIn = existing.some(
+      (entry) => entry.user === userName && entry.date === today,
+    )
+    setHasCheckedInToday(alreadyCheckedIn)
+  }, [userName])
 
   const handleCheckIn = () => {
-    if (!isActiveTime) return
+    if (hasCheckedInToday) return
 
+    const today = getTodayDateString()
     const timestamp = new Date().toISOString()
-    const entry = { user: userName, timestamp }
+    const entry: CheckInEntry = { user: userName, date: today, timestamp }
 
-    const existing = JSON.parse(localStorage.getItem('checkIns') || '[]')
+    const existing: CheckInEntry[] = JSON.parse(localStorage.getItem('checkIns') || '[]')
     existing.push(entry)
     localStorage.setItem('checkIns', JSON.stringify(existing))
 
-    setLastCheckIn(
-      new Date(timestamp).toLocaleTimeString('no-NO', {
-        hour: '2-digit',
-        minute: '2-digit',
-      }),
-    )
-
+    setHasCheckedInToday(true)
     console.log('Checked in:', entry)
   }
 
@@ -49,13 +47,15 @@ export function CheckInButton({ userName = 'Ukjent bruker' }: CheckInButtonProps
     <div className={styles.container}>
       <button
         onClick={handleCheckIn}
-        disabled={!isActiveTime}
+        disabled={hasCheckedInToday}
         title={
-          isActiveTime ? 'Klikk for å sjekke inn' : 'Check in er kun aktiv mellom 08:30 og 15:30'
+          hasCheckedInToday
+            ? 'Du har allerede sjekket inn i dag'
+            : 'Klikk for å sjekke inn for i dag'
         }
         className={styles.button}
       >
-        {lastCheckIn ? `Checked in (${lastCheckIn})` : 'Check in'}
+        {hasCheckedInToday ? 'Checked in today' : 'Check in'}
       </button>
     </div>
   )

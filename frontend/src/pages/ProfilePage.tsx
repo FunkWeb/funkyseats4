@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { MyBookingDto } from '../../../contracts/booking'
 import { Card } from '../components/Card'
+import type { CheckInEntry } from '../components/CheckInButton'
 import { BookingStats } from '../features/bookings/BookingStats'
 import { Notice } from '../components/Notice'
 import { PageHeader } from '../components/PageHeader'
@@ -26,6 +27,11 @@ export default function ProfilePage() {
   const bookings = bookingsQuery.data?.items ?? []
   const todayBookings = bookings.filter((booking) => booking.bookingDate === today)
   const otherBookings = bookings.filter((booking) => booking.bookingDate !== today)
+
+  const allCheckIns: CheckInEntry[] = JSON.parse(localStorage.getItem('checkIns') || '[]')
+  const myCheckIns = allCheckIns
+    .filter((entry) => entry.user === user?.name)
+    .sort((a, b) => b.timestamp.localeCompare(a.timestamp))
 
   const listProps = {
     today,
@@ -85,6 +91,25 @@ export default function ProfilePage() {
           />
         </>
       )}
+
+      <Card variant="muted" className={styles.checkIns}>
+        <h2>Innsjekkinger</h2>
+        {myCheckIns.length === 0 ? (
+          <p>Ingen innsjekkinger registrert ennå.</p>
+        ) : (
+          <ul>
+            {myCheckIns.map((entry) => (
+              <li key={entry.timestamp}>
+                {entry.date} - kl.{' '}
+                {new Date(entry.timestamp).toLocaleTimeString('no-NO', {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                })}
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
     </>
   )
 }

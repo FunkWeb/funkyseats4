@@ -8,3 +8,7 @@
 .cancelError {
   margin-top: var(--space-4);
 }
+
+.checkIns {
+  margin-top: 24px;
+}
