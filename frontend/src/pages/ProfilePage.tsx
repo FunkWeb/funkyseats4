@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { MyBookingDto } from '../../../contracts/booking'
 import { Card } from '../components/Card'
+import type { CheckInEntry } from '../components/CheckInButton'
 import { BookingStats } from '../features/bookings/BookingStats'
 import { Notice } from '../components/Notice'
 import { PageHeader } from '../components/PageHeader'
@@ -13,7 +14,7 @@ import { MyBookingList } from '../features/bookings/MyBookingList'
 import { useCancelBooking } from '../features/bookings/useCancelBooking'
 import { useMyBookings } from '../features/bookings/useMyBookings'
 import { useMyBookingStats } from '../features/bookings/useMyBookingStats'
-import { getTodayIsoDate } from '../utils/isoDate'
+import { formatShortDate, getTodayIsoDate } from '../utils/isoDate'
 import styles from './ProfilePage.module.css'
 
 export default function ProfilePage() {
@@ -26,6 +27,18 @@ export default function ProfilePage() {
   const bookings = bookingsQuery.data?.items ?? []
   const todayBookings = bookings.filter((booking) => booking.bookingDate === today)
   const otherBookings = bookings.filter((booking) => booking.bookingDate !== today)
+
+  const allCheckIns: CheckInEntry[] = (() => {
+    try {
+      const storedCheckIns = JSON.parse(localStorage.getItem('checkIns') || '[]')
+      return Array.isArray(storedCheckIns) ? storedCheckIns : []
+    } catch {
+      return []
+    }
+  })()
+  const myCheckIns = allCheckIns
+    .filter((entry) => entry.user === user?.name)
+    .sort((a, b) => b.timestamp.localeCompare(a.timestamp))
 
   const listProps = {
     today,
@@ -85,6 +98,39 @@ export default function ProfilePage() {
           />
         </>
       )}
+
+      <section className={styles.checkIns} aria-labelledby="check-ins-heading">
+        <h2 id="check-ins-heading" className={styles.checkInsTitle}>
+          Innsjekkinger
+        </h2>
+        {myCheckIns.length === 0 ? (
+          <Card variant="muted" className={styles.emptyCheckIns}>
+            <p>Ingen innsjekkinger registrert ennå.</p>
+          </Card>
+        ) : (
+          <ul className={styles.checkInList}>
+            {myCheckIns.map((entry) => (
+              <li key={entry.timestamp}>
+                <Card className={styles.checkInCard}>
+                  <div className={styles.checkInField}>
+                    <span className={styles.checkInLabel}>Dato</span>
+                    <strong>{formatShortDate(entry.date)}</strong>
+                  </div>
+                  <div className={styles.checkInField}>
+                    <span className={styles.checkInLabel}>Tidspunkt</span>
+                    <time dateTime={entry.timestamp}>
+                      {new Date(entry.timestamp).toLocaleTimeString('no-NO', {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
+                    </time>
+                  </div>
+                </Card>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </>
   )
 }

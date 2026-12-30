@@ -2,6 +2,7 @@ import { useState, useId } from 'react'
 import { Outlet, useLocation } from 'react-router'
 import { AppVersion } from '../components/AppVersion'
 import { Button } from '../components/Button'
+import { CheckInButton } from '../components/CheckInButton'
 import { MobileTopBar } from '../components/MobileTopBar'
 import { Sidebar, type SidebarItem } from '../components/Sidebar'
 import { UserIdentity } from '../components/UserIdentity'
@@ -53,6 +54,7 @@ export default function AppLayout() {
     ...(isSupervisor ? [supervisorItem] : []),
     ...(isAdmin ? [adminItem] : []),
   ]
+
   const footer = (
     <div className={styles.footer}>
       <UserIdentity
@@ -95,6 +97,9 @@ export default function AppLayout() {
         />
       </MobileTopBar>
       <main className={styles.main}>
+        <header className={styles.topBar}>
+          <CheckInButton userName={user.name} />
+        </header>
         <Outlet />
       </main>
     </div>
