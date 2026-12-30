@@ -14,7 +14,7 @@ import { MyBookingList } from '../features/bookings/MyBookingList'
 import { useCancelBooking } from '../features/bookings/useCancelBooking'
 import { useMyBookings } from '../features/bookings/useMyBookings'
 import { useMyBookingStats } from '../features/bookings/useMyBookingStats'
-import { getTodayIsoDate } from '../utils/isoDate'
+import { formatShortDate, getTodayIsoDate } from '../utils/isoDate'
 import styles from './ProfilePage.module.css'
 
 export default function ProfilePage() {
@@ -28,7 +28,13 @@ export default function ProfilePage() {
   const todayBookings = bookings.filter((booking) => booking.bookingDate === today)
   const otherBookings = bookings.filter((booking) => booking.bookingDate !== today)
 
-  const allCheckIns: CheckInEntry[] = JSON.parse(localStorage.getItem('checkIns') || '[]')
+  let allCheckIns: CheckInEntry[] = []
+  try {
+    const storedCheckIns = JSON.parse(localStorage.getItem('checkIns') || '[]')
+    allCheckIns = Array.isArray(storedCheckIns) ? storedCheckIns : []
+  } catch {
+    allCheckIns = []
+  }
   const myCheckIns = allCheckIns
     .filter((entry) => entry.user === user?.name)
     .sort((a, b) => b.timestamp.localeCompare(a.timestamp))
@@ -92,24 +98,38 @@ export default function ProfilePage() {
         </>
       )}
 
-      <Card variant="muted" className={styles.checkIns}>
-        <h2>Innsjekkinger</h2>
+      <section className={styles.checkIns} aria-labelledby="check-ins-heading">
+        <h2 id="check-ins-heading" className={styles.checkInsTitle}>
+          Innsjekkinger
+        </h2>
         {myCheckIns.length === 0 ? (
-          <p>Ingen innsjekkinger registrert ennå.</p>
+          <Card variant="muted" className={styles.emptyCheckIns}>
+            <p>Ingen innsjekkinger registrert ennå.</p>
+          </Card>
         ) : (
-          <ul>
+          <ul className={styles.checkInList}>
             {myCheckIns.map((entry) => (
               <li key={entry.timestamp}>
-                {entry.date} - kl.{' '}
-                {new Date(entry.timestamp).toLocaleTimeString('no-NO', {
-                  hour: '2-digit',
-                  minute: '2-digit',
-                })}
+                <Card className={styles.checkInCard}>
+                  <div className={styles.checkInField}>
+                    <span className={styles.checkInLabel}>Dato</span>
+                    <strong>{formatShortDate(entry.date)}</strong>
+                  </div>
+                  <div className={styles.checkInField}>
+                    <span className={styles.checkInLabel}>Tidspunkt</span>
+                    <time dateTime={entry.timestamp}>
+                      {new Date(entry.timestamp).toLocaleTimeString('no-NO', {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
+                    </time>
+                  </div>
+                </Card>
               </li>
             ))}
           </ul>
         )}
-      </Card>
+      </section>
     </>
   )
 }
