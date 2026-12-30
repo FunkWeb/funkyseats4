@@ -25,6 +25,12 @@
   padding: var(--space-8);
 }
 
+.topBar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 16px;
+}
+
 .footer {
   display: flex;
   flex-direction: column;
