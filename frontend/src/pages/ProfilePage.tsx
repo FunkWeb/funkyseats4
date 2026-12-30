@@ -28,13 +28,14 @@ export default function ProfilePage() {
   const todayBookings = bookings.filter((booking) => booking.bookingDate === today)
   const otherBookings = bookings.filter((booking) => booking.bookingDate !== today)
 
-  let allCheckIns: CheckInEntry[] = []
-  try {
-    const storedCheckIns = JSON.parse(localStorage.getItem('checkIns') || '[]')
-    allCheckIns = Array.isArray(storedCheckIns) ? storedCheckIns : []
-  } catch {
-    allCheckIns = []
-  }
+  const allCheckIns: CheckInEntry[] = (() => {
+    try {
+      const storedCheckIns = JSON.parse(localStorage.getItem('checkIns') || '[]')
+      return Array.isArray(storedCheckIns) ? storedCheckIns : []
+    } catch {
+      return []
+    }
+  })()
   const myCheckIns = allCheckIns
     .filter((entry) => entry.user === user?.name)
     .sort((a, b) => b.timestamp.localeCompare(a.timestamp))
